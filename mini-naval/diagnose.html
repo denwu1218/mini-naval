@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>迷你海戰・電腦檢測</title>
+<style>
+body{font:15px/1.6 "Microsoft JhengHei","PingFang TC",system-ui,sans-serif;background:#0b1622;color:#dbe6f0;max-width:760px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#8fa3b5;margin:0 0 16px}
+button{font:inherit;padding:8px 18px;border-radius:6px;border:1px solid #d7a94b;background:#1a2a3c;color:#f0c870;cursor:pointer}
+.row{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #1f3248}
+.ok{color:#6fd39a}.bad{color:#ff7a6a}.warn{color:#f0c870}.wait{color:#8fa3b5}
+.row small{display:block;color:#8fa3b5}
+textarea{width:100%;height:170px;background:#07101a;color:#cfe0ee;border:1px solid #1f3248;border-radius:6px;padding:8px;font:12px/1.5 monospace;box-sizing:border-box}
+</style></head><body>
+<h1>迷你海戰・電腦檢測</h1>
+<p class="sub">在出問題的電腦上開啟本頁，按「開始檢測」，約 10 秒。最後把下方報告複製給老師。</p>
+<p><button id="go">開始檢測</button></p>
+<div id="out"></div>
+<h3>報告（請複製給老師）</h3>
+<textarea id="rep" readonly></textarea>
+<p><button id="cp">複製報告</button></p>
+<script>
+const out=document.getElementById('out'), rep=[];
+function row(label,state,detail,fix){const d=document.createElement('div');d.className='row';
+ const ic={ok:'✔',bad:'✘',warn:'！',wait:'…'}[state];
+ d.innerHTML='<span class="'+state+'">'+ic+'</span><div><b>'+label+'</b>'+(detail?'<small>'+detail+'</small>':'')+(fix?'<small class="warn">處理：'+fix+'</small>':'')+'</div>';
+ out.appendChild(d);rep.push('['+{ok:'OK',bad:'FAIL',warn:'WARN',wait:'-'}[state]+'] '+label+(detail?' — '+detail:''));return d}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r('timeout'),ms))]);
+
+async function run(){
+ out.innerHTML='';rep.length=0;rep.push('迷你海戰檢測 '+new Date().toLocaleString()+'\n'+navigator.userAgent);
+ // 1 減少動態
+ const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ row('系統「減少動態效果」',red?'warn':'ok',red?'已開啟。舊版遊戲會因此把所有特效與影片一閃而過；新版已忽略它。':'未開啟');
+ // 2 影片
+ const v=document.createElement('video');
+ const h264=v.canPlayType('video/mp4; codecs="avc1.42E01E"'),webm=v.canPlayType('video/webm; codecs="vp9"');
+ row('影片 H.264（MP4）',h264?'ok':'bad',h264?'可播放':'此瀏覽器不能播放 H.264，必殺技影片會被略過',h264?'':'改用 Chrome／Edge 新版；Windows N 版需安裝「媒體功能套件」');
+ row('影片 WebM',webm?'ok':'warn',webm?'可播放':'不支援');
+ // 3 音訊
+ const AC=window.AudioContext||window.webkitAudioContext;
+ row('Web Audio（音效／音樂）',AC?'ok':'bad',AC?'支援':'不支援');
+ // 4 GPU
+ let gl=null,gpu='無法取得';try{const c=document.createElement('canvas');gl=c.getContext('webgl')||c.getContext('experimental-webgl');
+  if(gl){const e=gl.getExtension('WEBGL_debug_renderer_info');gpu=e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):'(隱藏)'}}catch(e){}
+ const soft=/swiftshader|software|llvmpipe|basic render/i.test(gpu);
+ row('顯示卡加速',!gl?'bad':soft?'warn':'ok',!gl?'WebGL 不可用，瀏覽器可能關閉了硬體加速':'顯示：'+gpu+(soft?'（軟體繪圖，會很慢）':''),
+   (!gl||soft)?'Chrome／Edge 設定 → 系統 → 開啟「可用時使用圖形加速」，重開瀏覽器；沒用的話在遊戲內開「省電模式」':'');
+ row('CPU／記憶體','ok',(navigator.hardwareConcurrency||'?')+' 執行緒，約 '+(navigator.deviceMemory||'?')+' GB');
+ // 5 fps
+ const w=row('畫面流暢度（測 2 秒）','wait','');
+ const fps=await new Promise(r=>{let n=0,t0=0;const f=t=>{if(!t0)t0=t;n++;if(t-t0<2000)requestAnimationFrame(f);else r(n/((t-t0)/1000))};requestAnimationFrame(f)});
+ w.remove();rep.pop();
+ row('畫面流暢度',fps>=45?'ok':fps>=28?'warn':'bad','約 '+Math.round(fps)+' fps',fps<45?'遊戲內按「省電模式」；關閉其他分頁與程式':'');
+ // 6 本機資產
+ const t0=performance.now();
+ const okb=await withTimeout(new Promise(r=>{const s=document.createElement('script');s.src='assets/bgm.js?'+Date.now();s.onload=()=>r(true);s.onerror=()=>r(false);document.head.appendChild(s)}),15000);
+ const dt=Math.round(performance.now()-t0);
+ row('讀取音樂檔 assets/bgm.js（3MB）',okb===true?(dt<3000?'ok':'warn'):'bad',okb===true?dt+' ms'+(dt>=3000?'（偏慢，可能是防毒軟體或磁碟慢）':''):'讀不到或逾時（'+(okb==='timeout'?'>15 秒':'錯誤')+'）');
+ // 7 網路
+ const res=async(label,fn,fix)=>{const r=row(label,'wait','測試中…');const x=await fn();r.remove();rep.pop();row(label,x[0],x[1],x[0]==='ok'?'':fix)};
+ await res('連線對戰：PeerJS 程式（本機）',async()=>{const ok=await withTimeout(new Promise(r=>{const s=document.createElement('script');s.src='assets/peerjs.min.js';s.onload=()=>r(!!window.Peer);s.onerror=()=>r(false);document.head.appendChild(s)}),8000);return ok===true?['ok','已隨遊戲附上']:['bad','讀不到 assets/peerjs.min.js']},'確認有解壓縮完整的資料夾');
+ await res('連線對戰：配對伺服器 0.peerjs.com',async()=>{const ok=await withTimeout(new Promise(r=>{try{const ws=new WebSocket('wss://0.peerjs.com/peerjs?key=peerjs&id=diag'+Date.now()+'&token=x');ws.onmessage=()=>{r(true);ws.close()};ws.onerror=()=>r(false);ws.onclose=()=>r(false)}catch(e){r(false)}}),8000);return ok===true?['ok','可連上']:['bad',ok==='timeout'?'逾時':'被擋或連不上']},'學校網路可能擋 WebSocket；請網管放行 0.peerjs.com（443），或改用手機熱點');
+ await res('連線對戰：STUN（穿透 NAT）',async()=>{if(!window.RTCPeerConnection)return['bad','瀏覽器不支援 WebRTC'];
+   const got=await withTimeout(new Promise(r=>{const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]});const types=new Set();pc.createDataChannel('x');
+     pc.onicecandidate=e=>{if(!e.candidate){pc.close();r([...types])}else{const m=/ typ (\w+)/.exec(e.candidate.candidate);if(m)types.add(m[1])}};pc.createOffer().then(o=>pc.setLocalDescription(o))}),8000);
+   if(got==='timeout')return['bad','逾時'];if(got.includes('srflx'))return['ok','可取得公網位址（'+got.join(',')+'）'];
+   return['warn','只取得區網位址（'+got.join(',')+'）；若兩人在不同網段，連線可能失敗']},'請網管放行 UDP 與 stun.l.google.com:19302；同一間教室的電腦若網路隔離，也會互連失敗');
+ document.getElementById('rep').value=rep.join('\n');
+}
+document.getElementById('go').onclick=run;
+document.getElementById('cp').onclick=()=>{const t=document.getElementById('rep');t.select();document.execCommand('copy')};
+</script></body></html>

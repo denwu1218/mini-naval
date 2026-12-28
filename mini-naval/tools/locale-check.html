@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>語系檢查 Locale check</title>
+<style>body{font:15px/1.6 "Microsoft JhengHei",system-ui,sans-serif;background:#0b1622;color:#dbe6f0;max-width:860px;margin:0 auto;padding:18px}
+h1{font-size:20px}.ok{color:#6fd39a}.bad{color:#ff7a6a}.warn{color:#f0c870}code{background:#13283b;padding:0 4px;border-radius:3px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #1f3248;padding:4px 8px;text-align:left;vertical-align:top}</style></head><body>
+<h1>語系檔檢查　Locale check</h1>
+<p>雙擊開啟即可（不需要伺服器）。以「繁體中文 zh-TW」為標準，檢查其他語言檔：<b>缺少的鍵</b>、<b>多出的鍵</b>、<b>{p0} 這類填入值不一致</b>、<b>仍是空白</b>。要新增語言：複製 <code>locales/en.js</code> 改名（例如 <code>ja.js</code>），把裡面的 <code>'en'</code> 與名稱改掉並翻譯，再在 <code>index.html</code> 和本頁加一行 <code>&lt;script src="…"&gt;</code>。</p>
+<div id="out"></div>
+<script src="../js/nv.js"></script>
+<script src="../locales/zh-TW.js"></script>
+<script src="../locales/en.js"></script>
+<!-- 新增的語言檔加在這裡 -->
+<script>
+const base=NV.locales['zh-TW'],out=document.getElementById('out');
+const ph=s=>(String(s).match(/\{\w+\}/g)||[]).sort().join(',');
+let html='';
+for(const code of Object.keys(NV.locales)){
+  if(code==='zh-TW')continue;const d=NV.locales[code];
+  const miss=Object.keys(base).filter(k=>!(k in d)),extra=Object.keys(d).filter(k=>!(k in base)),empty=Object.keys(d).filter(k=>k in base&&!String(d[k]).trim()),pm=Object.keys(d).filter(k=>k in base&&ph(d[k])!==ph(base[k]));
+  const same=Object.keys(d).filter(k=>k in base&&d[k]===base[k]&&/[一-鿿]/.test(base[k]));
+  const good=!miss.length&&!extra.length&&!empty.length&&!pm.length;
+  html+=`<h2>${NV.names[code]}（${code}）　<span class="${good?'ok':'bad'}">${good?'✔ 通過':'✘ 有問題'}</span>　共 ${Object.keys(d).length}/${Object.keys(base).length} 句</h2>`;
+  const row=(t,a,c)=>a.length?`<tr><td class="${c}">${t}（${a.length}）</td><td>${a.slice(0,60).map(k=>`<code>${k}</code>`).join(' ')}${a.length>60?' …':''}</td></tr>`:'';
+  html+='<table>'+row('缺少的鍵（會顯示中文備用）',miss,'warn')+row('多出的鍵（拼錯？）',extra,'bad')+row('空白',empty,'bad')+row('填入值 {p0} 不一致',pm,'bad')+row('還是中文（尚未翻譯）',same,'warn')+'</table>';
+}
+out.innerHTML=html||'<p>目前只有 zh-TW。</p>';
+</script></body></html>

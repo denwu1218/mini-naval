@@ -1,0 +1,19 @@
+{
+  "name": "迷你海戰",
+  "short_name": "迷你海戰",
+  "description": "網頁版海戰棋闖關遊戲，可離線遊玩",
+  "lang": "zh-Hant",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./index.html",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#091e34",
+  "theme_color": "#091e34",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
