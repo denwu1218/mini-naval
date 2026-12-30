@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>關卡資料檢查</title>
+<style>body{font:15px/1.6 "Microsoft JhengHei",system-ui,sans-serif;background:#0b1622;color:#dbe6f0;max-width:900px;margin:0 auto;padding:18px}
+h1{font-size:20px}h2{font-size:16px;margin-top:22px}.ok{color:#6fd39a}.err{color:#ff7a6a}.warn{color:#f0c870}code{background:#13283b;padding:0 4px;border-radius:3px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #1f3248;padding:4px 8px;text-align:left}li{margin:4px 0}</style></head><body>
+<h1>關卡資料檢查</h1>
+<p>雙擊開啟即可。改完 <code>data/ships.js</code>、<code>data/skills.js</code>、<code>data/campaigns.js</code>、<code>data/rules.js</code> 之後，<b>重新整理本頁</b>，下面會告訴你有沒有錯。<span class="err">紅字＝一定會出問題</span>，<span class="warn">黃字＝可能不是你要的</span>。</p>
+<div id="out"></div>
+<script src="../js/nv.js"></script>
+<script src="../locales/zh-TW.js"></script>
+<script src="../locales/en.js"></script>
+<script src="../data/ships.js"></script><script src="../data/skills.js"></script><script src="../data/campaigns.js"></script><script src="../data/rules.js"></script>
+<script src="../data/validate.js"></script>
+<script>
+const out=document.getElementById('out');let h='';
+try{
+  const issues=NV.validate(NV.data,NV.locales),errs=issues.filter(i=>i.level==='error'),warns=issues.filter(i=>i.level==='warn');
+  h+=`<h2>結果：<span class="${errs.length?'err':'ok'}">${errs.length?'✘ 有 '+errs.length+' 個錯誤':'✔ 沒有錯誤'}</span>　<span class="warn">${warns.length} 個提醒</span></h2>`;
+  h+='<ul>'+issues.map(i=>`<li class="${i.level==='error'?'err':'warn'}">${i.level==='error'?'✘':'！'} ${i.msg.replace(/</g,'&lt;')}</li>`).join('')+'</ul>';
+  if(!issues.length)h+='<p class="ok">資料看起來都正常。</p>';
+  h+='<h2>戰役一覽</h2><table><tr><th>戰役</th><th>棋盤</th><th>回合</th><th>必殺技回合</th><th>艦隊（佔格／棋盤）</th><th>雷達</th></tr>'+
+   NV.campaignTable(NV.data).map(r=>`<tr><td>${r.no}</td><td>${r.n}×${r.n}</td><td>${r.turns}</td><td>${r.skills}</td><td>${r.fleet}（${r.cells} 格，${r.pct}%）</td><td>${r.radar?'有':''}</td></tr>`).join('')+'</table>';
+}catch(e){h='<p class="err">資料檔有語法錯誤，瀏覽器讀不進來：'+String(e).replace(/</g,'&lt;')+'<br>請檢查最近改的地方：逗號、引號、括號有沒有漏掉。</p>'}
+out.innerHTML=h;
+window.addEventListener('error',e=>{out.innerHTML+='<p class="err">載入錯誤：'+e.message+'（檔案：'+(e.filename||'').split('/').pop()+'）</p>'});
+</script></body></html>

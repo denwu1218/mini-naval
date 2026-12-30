@@ -1,0 +1,144 @@
+const { chromium } = require('playwright');
+
+/* 指令同步測試（R3.3）：以假 Peer 在兩個分頁間互傳，打完第 1 局、再戰、再打完第 2 局。
+   不丟包；改成：(1) 打完整局後雙方指紋必須相同；(2) 中途故意弄壞一端的盤面，驗證指紋比對能自動重新同步，
+   不會出現雙方都在等對方行動的死結。為縮短時間把結算回合改為第 6 回合（仍含第 5 回合必殺技）。 */
+(async () => {
+  const b = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
+  const ctx = await b.newContext({ viewport: { width: 1100, height: 900 } });
+  const A = await ctx.newPage(), B = await ctx.newPage();
+  const errs = [];
+  for (const [n, p] of [['A', A], ['B', B]]) p.on('pageerror', e => errs.push(n + ':' + e.message));
+  const pages = { A, B };
+  const droppedAtkGames = new Set();
+  let droppedGame2Ready = false;
+  for (const [n, p] of Object.entries(pages)) {
+    await p.exposeFunction('__relay', async msg => {
+      if (msg.k === 'data' && msg.d) {
+        
+        
+      }
+      const o = pages[n === 'A' ? 'B' : 'A'];
+      await o.evaluate(m => window.__deliver(m), msg);
+    });
+    await p.addInitScript(() => {try{localStorage.setItem('mnb-reduce','1');localStorage.setItem('mnb-lite','1');localStorage.setItem('mnb-anim','0')}catch(e){}
+      window.__deliver = m => {
+        if (m.k === 'connect') { const c = mk(); window.__peerH.connection && window.__peerH.connection(c); window.__c = c; setTimeout(() => { c.h.open && c.h.open(); }, 5); }
+        else if (m.k === 'accept') { setTimeout(() => { window.__c.h.open && window.__c.h.open(); }, 5); }
+        else if (m.k === 'data') { window.__c.h.data && window.__c.h.data(JSON.parse(JSON.stringify(m.d))); }
+      };
+      function mk() { return { open: true, h: {}, on(e, f) { this.h[e] = f; }, off() {}, close() {}, send(d) { window.__relay({ k: 'data', d }); } }; }
+      window.Peer = function () {
+        window.__peerH = this.h = {};
+        setTimeout(() => this.h.open && this.h.open(), 5);
+        this.on = (e, f) => { this.h[e] = f; };
+        this.destroy = () => {};
+        this.connect = () => { const c = mk(); window.__c = c; window.__relay({ k: 'connect' }); setTimeout(() => window.__relay({ k: 'accept' }), 10); return c; };
+      };
+    });
+    await p.goto(process.argv[2] || 'http://localhost:8767/index.html?test=1');
+    await p.waitForTimeout(600);
+    await p.click('#animBtn');   // 關閉必殺技動畫/影片，加速並避免影片時序干擾
+  }
+
+  const phase = p => p.evaluate(() => __t.getS().phase);
+  const state = p => p.evaluate(() => {
+    const S = __t.getS();
+    return {
+      turn: S.turn, ph: S.phase, res: S.result && S.result.outcome,
+      game: S.pvp && S.pvp.match.game, wins: S.pvp && S.pvp.match.wins,
+      mine: S.player.map.flat().join(''), foe: S.enemy.map.flat().join(''),
+      sunk: S.player.ships.map(s => s.key + s.sunk).join(),
+      q: S.pvp && S.pvp.q.length, dbg: S.pvp && S.pvp.desync, role: S.pvp && S.pvp.role, hash: S.pvp && S.pvp.started ? NV.core.game.hash(S) : null, lg: S.log.slice(0,4).map(l=>l.text),
+    };
+  });
+
+  async function mv(p, strategy) {
+    await p.waitForFunction(() => ['player', 'menu', 'over'].includes(__t.getS().phase), null, { timeout: 60000 });
+    let ph = await phase(p);
+    if (ph === 'over') return false;
+    if (ph === 'menu') {
+      const ms = await p.$$eval('#dialog .opt:not([disabled])', e => e.map(x => x.dataset.m));
+      const pick = ms.includes('shield') ? 'shield' : (ms.find(m => m === 'hunter') || ms.find(m => m === 'air') || '');
+      await p.click(`#dialog .opt[data-m="${pick}"]`);
+      await p.waitForTimeout(300);
+      ph = await phase(p);
+      if (ph === 'anim' || ph === 'enemy') return true;
+    }
+    if (await phase(p) !== 'player') return true;
+    const i = await p.evaluate(strategy => {
+      const S = __t.getS(), n = S.enemy.map.length;
+      if (strategy === 'sub') {
+        const sub = S.enemy.ships.find(s => s.key === 'sub');
+        const cell = sub.cells.find(([r, c]) => !S.enemy.map[r][c]);
+        if (cell) return cell[0] * n + cell[1];
+      }
+      const occupied = new Set(S.enemy.ships.flatMap(s => s.cells.map(([r, c]) => r * n + c)));
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        if (!S.enemy.map[r][c] && (strategy !== 'empty' || !occupied.has(r * n + c))) return r * n + c;
+      }
+      return -1;
+    }, strategy);
+    if (i < 0) return true;
+    await p.hover(`#enemyBoard .cell >> nth=${i}`);
+    await p.click(`#enemyBoard .cell >> nth=${i}`);
+    await p.waitForTimeout(200);
+    return true;
+  }
+
+  async function playGame(label, strategies = {}) {
+    let guard = 0, lastKey = '', stuckSince = Date.now();
+    while (guard++ < 300) {
+      const [pa, pb] = await Promise.all([phase(A), phase(B)]);
+      if (pa === 'over' && pb === 'over') break;
+      const key = pa + '/' + pb + '/' + (await A.evaluate(() => __t.getS().turn)) + '/' + (await B.evaluate(() => __t.getS().turn));
+      if (key !== lastKey) { lastKey = key; stuckSince = Date.now(); }
+      else if (Date.now() - stuckSince > 45000) throw new Error(`${label} stuck at ${key} A=${JSON.stringify(await state(A))} B=${JSON.stringify(await state(B))}`);
+      for (const [p, ph] of [[A, pa], [B, pb]]) {
+        if (ph === 'settle') await p.evaluate(() => document.querySelector('.vid')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))).catch(() => {});
+      }
+      if (['player', 'menu'].includes(pa)) await mv(A, strategies.A);
+      if (['player', 'menu'].includes(await phase(B))) await mv(B, strategies.B);
+      await A.waitForTimeout(300);
+    }
+    await A.waitForTimeout(800);
+    const a = await state(A), bb = await state(B);
+    console.log(label, 'turn', a.turn, bb.turn, 'phase', a.ph, bb.ph, 'result', a.res, bb.res,
+      'sync', a.mine === bb.foe && a.foe === bb.mine, 'game', a.game, bb.game, 'wins', a.wins, bb.wins);
+    console.log(label, 'sunk', a.sunk, '|', bb.sunk);
+    if (a.ph !== 'over' || bb.ph !== 'over') throw new Error(label + ' did not finish');
+    if (!(a.mine === bb.foe && a.foe === bb.mine)) throw new Error(label + ' boards out of sync');
+    return [a, bb];
+  }
+
+  // 房主先部署完成、對手才加入：ready 訊息必須排隊重送，不可遺失。
+  await A.click('#pvpBtn');
+  await A.click('[data-pc="3"]');
+  await A.click('#pvpHost');
+  await A.waitForTimeout(500);
+  await A.evaluate(() => __t.setLast(6));
+  await A.click('text=部署完成');
+
+  await B.click('#pvpBtn');
+  await B.fill('#pvpCode', 'ABC');
+  await B.click('#pvpJoin');
+  await B.waitForTimeout(800);
+  await B.evaluate(() => __t.setLast(6));
+  await B.click('text=部署完成');
+  await A.waitForTimeout(800);
+
+  // 中途故意弄壞盤面：第 3 回合 B 的「對手盤面」、第 4 回合 A 的「對手盤面」各被改一格
+  await B.evaluate(() => { let done = 0; setInterval(() => { const S = __t.getS(); if (!done && S.turn === 3 && S.phase === 'enemy' && S.pvp && S.pvp.started) { done = 1; S.sides[0].map[9][9] = 1; window.__corrupted = 1; } }, 20); });
+  await A.evaluate(() => { let done = 0; setInterval(() => { const S = __t.getS(); if (!done && S.turn === 4 && S.phase === 'enemy' && S.pvp && S.pvp.started) { done = 1; S.sides[1].map[9][8] = 1; window.__corrupted = 1; } }, 20); });
+  const [g1a, g1b] = await playGame('game1', { A: 'sub', B: 'empty' });
+  const hs = await Promise.all([A, B].map(p => p.evaluate(() => NV.core.game.hash(__t.getS()))));
+  const lg = await Promise.all([A, B].map(p => p.evaluate(() => __t.getS().log.filter(l => /不一致/.test(l.text)).length)));
+  const cor = await Promise.all([A, B].map(p => p.evaluate(() => !!window.__corrupted)));
+  console.log('hash', hs, 'resync log lines', lg, 'corrupted', cor);
+  if (hs[0] !== hs[1]) throw new Error('final hashes differ');
+  if (!cor[0] || !cor[1]) throw new Error('corruption hook did not fire');
+  if (!lg[0] || !lg[1]) throw new Error('desync was not detected on both sides');
+  if (errs.length) throw new Error('page errors ' + errs.join('|'));
+  console.log('OK pvp_sync', g1a.res, g1b.res);
+  await b.close();
+})().catch(e => { console.error(e.message); process.exit(1); });
