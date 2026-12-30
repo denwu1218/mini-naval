@@ -8,10 +8,10 @@ SKIP_DIR = {'tests', 'tools', 'backup', '.git', 'node_modules'}
 SKIP_FILE = {'sw.js', 'diagnose.html'}
 files = []
 for d, ds, fs in os.walk(root):
-    ds[:] = sorted(x for x in ds if x not in SKIP_DIR)
+    ds[:] = sorted(x for x in ds if x not in SKIP_DIR and not x.startswith('.'))
     for f in sorted(fs):
         rel = os.path.relpath(os.path.join(d, f), root).replace(os.sep, '/')
-        if rel in SKIP_FILE or f.endswith(('.md', '.zip', '.py')) or '單檔版' in f: continue
+        if rel in SKIP_FILE or f.startswith('.') or f.endswith(('.md', '.zip', '.py')) or '單檔版' in f: continue  # dotfile（如 .gitignore）GitHub Pages 不提供，進快取清單會讓 SW 安裝失敗
         files.append(rel)
 h = hashlib.sha256()
 for f in files:
