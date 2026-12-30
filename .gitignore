@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+Thumbs.db
+# 你自己的、不打算公開的素材放這裡，不會被上傳
+local/
+private/
