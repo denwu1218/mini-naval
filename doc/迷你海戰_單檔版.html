@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title data-i18n="html.title">迷你海戰</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="迷你海戰是一款網頁版海軍棋（海戰棋、Battleship）闖關遊戲，共四場戰役，地圖由 6×6 逐步擴張到 10×10。每勝一場就解鎖新船（攔截艦、神風潛艇）與新功能（雷達），也可與朋友連線對戰，與電腦輪流開火，可發動空襲、雷神之槌等必殺技，最終回合存活的核子潛艇會發射核彈，通關後出現勝利獎盃。背景音樂為自訂 MIDI 弦樂與合成銅管配樂。必殺技發動前有指揮官登場畫面、警報聲與誇張的爆炸燃燒特效。">
+<meta name="claude:search" content="迷你海戰是一款網頁版海軍棋（海戰棋、Battleship）闖關遊戲，共十場戰役，地圖由 6×6 逐步擴張到 10×10。每勝一場就解鎖新船（攔截艦、神風潛艇）與新功能（雷達），也可與朋友連線對戰，與電腦輪流開火，可發動空襲、雷神之槌等必殺技，最終回合存活的核子潛艇會發射核彈，通關後出現勝利獎盃。背景音樂為自訂 MIDI 弦樂與合成銅管配樂。必殺技發動前有指揮官登場畫面、警報聲與誇張的爆炸燃燒特效。">
 <meta name="theme-color" content="#091e34">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -551,6 +551,51 @@ html.compact .thumb .tl em{display:none}
 .board:not(.cv) ~ .fxc{display:none}
 .vid-unmute{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:5;padding:8px 14px;border-radius:999px;border:1px solid var(--brass,#e3ab4a);background:rgba(10,26,41,.88);color:#fff;font:inherit;font-size:15px;cursor:pointer}
 
+/* ---- 隨機事件（R7.2） ---- */
+.evbadge { margin-left: 10px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(120,170,220,.22); border: 1px solid rgba(160,200,240,.6); color: #cfe6ff; white-space: nowrap; vertical-align: middle; }
+html.ev-storm .evbadge { background: rgba(110,90,170,.28); border-color: rgba(170,150,230,.7); color: #e0d6ff; }
+.cell.fog { background-image: radial-gradient(circle at 30% 30%, rgba(236,243,250,.7), rgba(170,190,210,.62)) !important; }
+.board.cv .cell.fog { background-image: none !important; }
+html.ev-storm .board-wrap { animation: stormShake 3.2s ease-in-out infinite; }
+html.ev-storm .board-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(105deg, rgba(190,210,235,.10) 0 2px, rgba(190,210,235,0) 2px 14px); mix-blend-mode: screen; z-index: 6; }
+@keyframes stormShake { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(1px, -1px); } 50% { transform: translate(-1px, 1px); } 75% { transform: translate(1px, 1px); } }
+html.lite .board-wrap, html.reduce .board-wrap { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { html.ev-storm .board-wrap { animation: none; } }
+.unlock-art.evart{display:flex;align-items:center;justify-content:center;gap:18px;font-size:44px;background:linear-gradient(#27465f,#0d1d2d)}
+/* 升級畫面：分頁＋可捲動清單，底下的按鈕固定可見（S24 橫向畫面高度很小） */
+.dialog.upg{width:min(640px,100%);max-height:calc(100dvh - 12px);overflow:hidden;gap:8px}
+.dialog.upg h2{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.up-pts{font-size:14px;color:var(--brass);font-weight:700}
+.up-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.up-tab{padding:5px 10px;font-size:13px}
+.up-list{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:80px;display:flex;flex-direction:column;gap:6px}
+.up-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border:1px solid rgba(255,255,255,.18);border-radius:8px}
+.up-item.own{border-color:rgba(120,220,150,.6)}.up-item.locked{opacity:.6}
+.up-name{font-size:13.5px;line-height:1.35;text-align:left}
+.up-act{flex:none;font-size:12.5px;text-align:right}.up-act .btn{padding:5px 10px;font-size:13px}.up-own{color:#8be0a5}.up-lock{opacity:.85}
+.up-note{opacity:.75;font-size:11.5px;margin:0}
+.dialog.upg .up-foot{display:flex;justify-content:space-between;gap:10px;padding-top:6px;border-top:1px solid var(--brass-dim)}
+@media (max-height:520px){.up-note{display:none}.dialog.upg h2{font-size:16px}.up-item{padding:4px 8px}}
+
+/* R7.4：開戰後敵方海域較大、我方海域較小；點我方海域放大 */
+.boards{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+body.pvsmall .board-panel:nth-child(1) .board-wrap{max-width:520px}
+body.pvsmall .board-panel:nth-child(2){cursor:zoom-in}
+body.pvsmall .board-panel:nth-child(2) .board-wrap{max-width:300px}
+body.pvsmall .board-panel:nth-child(2) .board{pointer-events:none}
+#pzoomBg{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.6)}
+body.pvsmall .board-panel.zoomed{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;cursor:zoom-out;padding:8px 10px;background:var(--panel);border:1px solid var(--brass-dim);border-radius:8px}
+body.pvsmall .board-panel.zoomed .board-wrap{max-width:none}
+@media (orientation:landscape) and (max-height:540px){
+  body.pvsmall .board-panel:nth-child(1) .board-wrap{width:var(--bs)}
+  body.pvsmall .board-panel:nth-child(2) .board-wrap{width:calc(var(--bs) * .55);max-width:none}
+  body.pvsmall .board-panel.zoomed .board-wrap{width:calc(min(100dvh - 60px, 92vw) )}
+}
+@media (orientation:landscape) and (min-height:541px){
+  body.pvsmall .board-panel.zoomed .board-wrap{width:min(80dvh,90vw)}
+}
+@media (orientation:portrait){ body.pvsmall .board-panel.zoomed .board-wrap{width:min(92vw,80dvh)} }
+
 </style>
 </head>
 <body>
@@ -566,6 +611,7 @@ html.compact .thumb .tl em{display:none}
         <div class="audio">
           <button type="button" class="chip" id="musicBtn" aria-pressed="true">♪ 音樂：開</button>
           <button type="button" class="chip" id="sfxBtn" aria-pressed="true">音效：開</button>
+          <button type="button" class="chip" id="upBtn" data-i18n="up.021">🔧 升級</button>
           <button type="button" class="chip" id="pvpBtn" data-i18n="html.002">連線對戰</button>
           <button type="button" class="chip" id="assetBtn" data-i18n="html.003">自訂素材</button>
           <button type="button" class="chip" id="animBtn" aria-pressed="true">必殺技動畫：開</button>
@@ -578,7 +624,7 @@ html.compact .thumb .tl em{display:none}
         <div class="nowplaying" data-i18n="html.004">BGM：Fighting（Suno 創作）</div>
       </div>
       <div class="turnbox" aria-live="polite">
-        <span class="lbl" data-i18n="html.005">回合</span><span class="num" id="turnNum">01</span><span class="of" id="turnOf">/ 14</span>
+        <span class="lbl" data-i18n="html.005">回合</span><span class="num" id="turnNum">01</span><span class="of" id="turnOf">/ 14</span><span class="evbadge" id="evBadge" hidden></span>
       </div>
     </div>
   </header>
@@ -642,10 +688,11 @@ html.compact .thumb .tl em{display:none}
       <li data-i18n="html.016">戰役 2：8×8、20 回合，解鎖「攔截艦」（2 格）。必殺技回合：第 5、10、15 回合。</li>
       <li data-i18n="html.017">戰役 3：10×10、28 回合，解鎖「神風潛艇」（3 格）。必殺技回合：第 5、10、15、20、25 回合。</li>
       <li data-i18n="html.018">戰役 4：10×10、28 回合，解鎖「雷達」：第 1～5 回合內可按「使用雷達」，衛星撥開雲層，隨機看到敵方海域 4 處分開的 2×2 區塊並顯示其中的艦艇情報，僅能使用一次；雷達還沒用掉的時候，我方「攔截網」攔截機率由 1/6 提高為 1/5；若到第 22 回合仍未使用，系統會自動標出敵方核子潛艇可能所在的 5×5 範圍。通關後出現勝利獎盃。</li>
+      <li data-i18n="html.032">戰役 5～10：10×10、沒有回合限制（打到一方全滅為止），有雷達，並加入「隨機事件」：第 4 回合起每回合 1/6 機率、同時最多 1 個、雙方條件相同。🌫 濃霧＝雙方各有一塊 4×4 被霧遮住（1～3 回合），無法偵測也無法攻擊；📦 補給空投＝雙方各有一項冷卻中的技能冷卻縮短 1 回合；🌬 強風＝每次普通攻擊隨機偏移上下左右一格（1～4 回合，偏出場外留在原處，技能不偏移）。連線對戰與多方模式也有隨機事件。</li>
       <li data-i18n="html.019">必殺技：航空母艦「空襲」攻擊 3×3 九宮格共 9 格；戰艦「雷神之槌」攻擊橫向或縱向一直線 5 格（按 R 鍵或按鈕切換方向）；神風潛艇「自殺攻擊」優先衝撞對方存活的航空母艦或戰艦，目標擊沉並引爆以目標為中心的 3×3 九宮格，神風潛艇自己也會同歸於盡（對方沒有 3 格以上的船時無法使用）；攔截艦「攔截網」發動後，只要本艦存活，每次對方發動攻擊型必殺技都有 1/6 機率被攔截（發動攔截網的回合仍可普通攻擊）。敵方也會使用必殺技。</li>
       <li data-i18n-html="html.020">攔截艦：發動「攔截網」後，對方每次必殺技有 1/6 機率被攔截（第四場戰役雷達尚未使用時為 1/5）。此外，只要攔截艦存活，從第 1 回合起，對方每次<b>普通攻擊</b>都有 1/12 機率被攔截（不必發動）。攔截成功時會播放影片並顯示「攔截成功」；關閉「必殺技動畫」時不播影片。</li>
       <li data-i18n-html="html.021">核子潛艇潛航：核子潛艇被命中<b>一發</b>（普通攻擊或必殺技皆同）時，雙方畫面會出現「立即潛航」並播放影片，潛艇隨即轉移到沒被攻擊過、沒被雷達掃過的安全海域。對方地圖上它仍然隱藏，但狀態為「受傷・潛航中」；潛航後再被打到船身任何一格就立即沉沒。若必殺技一次擊中它的兩格，則直接沉沒、來不及潛航。</li>
-      <li data-i18n-html="html.022">連線對戰：只能使用戰役 4 之後的戰場，採三戰兩勝；第一局房主先攻，之後每局由上一局的輸方先攻（平手不計分、順序不變）。<b>敗者福利</b>：第二局起，雙方布局完成後，上一局的敗方先播放電磁砲影片，並隨機對勝方海域尚未被攻擊的一條 5 格直線發動真實攻擊（位置無法選擇，不限邊緣；該處有艦艇就會受傷），然後敗方先攻。連線時不使用雷達。</li>
+      <li data-i18n-html="html.022">連線對戰：使用戰役 4 的戰場，採三戰兩勝；第一局房主先攻，之後每局由上一局的輸方先攻（平手不計分、順序不變）。<b>敗者福利</b>：第二局起，雙方布局完成後，上一局的敗方先播放電磁砲影片，並隨機對勝方海域尚未被攻擊的一條 5 格直線發動真實攻擊（位置無法選擇，不限邊緣；該處有艦艇就會受傷），然後敗方先攻。連線時不使用雷達。</li>
       <li data-i18n="html.023">最終回合結算：只有一方的核子潛艇撐到最後，該方獲勝；雙方潛艇都被擊沉，比存活艦艇數，多者勝，相同平手；雙方潛艇都存活，判定平手。最終回合前若有一方全軍覆沒，另一方直接獲勝（雙方同時全滅為平手）。</li>
       <li data-i18n="html.024">單一戰役失敗或平手時，回到該戰役的起點重新挑戰。已解鎖的戰役可在上方隨時選擇。</li>
       <li data-i18n="html.025">手機上使用必殺技：第一次點格子預覽範圍，再點同一格確認。</li>
@@ -743,14 +790,15 @@ NV.register('zh-TW', '繁體中文', {
   "html.012": "戰鬥紀錄",
   "html.013": "遊戲規則",
   "html.014": "共 4 場戰役，每場開局隨機部署艦隊，可按「重新配置」，滿意後按「開始戰鬥」。每回合你先攻擊，敵方接著還擊。擊沉整艘船後，該船會在敵方海域顯示並沉沒燃燒。",
-  "html.015": "戰役 1：6×6、14 回合。航空母艦 4 格、戰艦 3 格、核子潛艇 2 格。必殺技回合：第 5、10 回合。",
-  "html.016": "戰役 2：8×8、20 回合，解鎖「攔截艦」（2 格）。必殺技回合：第 5、10、15 回合。",
-  "html.017": "戰役 3：10×10、28 回合，解鎖「神風潛艇」（3 格）。必殺技回合：第 5、10、15、20、25 回合。",
+  "html.015": "戰役 1：6×6、14 回合。航空母艦 4 格、戰艦 3 格、核子潛艇 2 格。必殺技採冷卻制：戰艦「雷神之槌」第 5 回合起、航空母艦「空襲」第 6 回合起。",
+  "html.016": "戰役 2：8×8、20 回合，解鎖「攔截艦」（2 格）。必殺技採冷卻制，攔截網第 8 回合起可展開。",
+  "html.017": "戰役 3：10×10、28 回合，解鎖「神風潛艇」（3 格）。必殺技採冷卻制，自殺攻擊第 8 回合起可用。",
   "html.018": "戰役 4：10×10、28 回合，解鎖「雷達」：第 1～5 回合內可按「使用雷達」，衛星撥開雲層，隨機看到敵方海域 4 處分開的 2×2 區塊並顯示其中的艦艇情報，僅能使用一次；雷達還沒用掉的時候，我方「攔截網」攔截機率由 1/6 提高為 1/5；若到第 22 回合仍未使用，系統會自動標出敵方核子潛艇可能所在的 5×5 範圍。通關後出現勝利獎盃。",
-  "html.019": "必殺技：航空母艦「空襲」攻擊 3×3 九宮格共 9 格；戰艦「雷神之槌」攻擊橫向或縱向一直線 5 格（按 R 鍵或按鈕切換方向）；神風潛艇「自殺攻擊」優先衝撞對方存活的航空母艦或戰艦，目標擊沉並引爆以目標為中心的 3×3 九宮格，神風潛艇自己也會同歸於盡（對方沒有 3 格以上的船時無法使用）；攔截艦「攔截網」發動後，只要本艦存活，每次對方發動攻擊型必殺技都有 1/6 機率被攔截（發動攔截網的回合仍可普通攻擊）。敵方也會使用必殺技。",
+  "html.019": "必殺技：航空母艦「空襲」攻擊 3×3 九宮格共 9 格；戰艦「雷神之槌」攻擊橫向或縱向一直線 5 格（按 R 鍵或按鈕切換方向）；神風潛艇「自殺攻擊」優先衝撞對方存活的航空母艦或戰艦，目標擊沉並引爆以目標為中心的 3×3 九宮格，神風潛艇自己也會同歸於盡（對方沒有 3 格以上的船時無法使用）；攔截艦「攔截網」發動後，只要本艦存活，每次對方發動攻擊型必殺技都有 1/6 機率被攔截（發動攔截網的回合仍可普通攻擊）。敵方也會使用必殺技。必殺技採冷卻制：雷神之槌第 5 回合起可用，用完冷卻 5 回合，整場最多 2 次；空襲第 6 回合起、冷卻 6 回合、整場 1 次（單人戰役可用點數升級增加次數與縮短冷卻）；自殺攻擊第 8 回合起、整場 1 次；攔截網第 8 回合起、展開一次後持續到本艦被擊沉。可用的技能會出現在上方列，該回合不想用就直接普通攻擊，按鈕會一直留著。",
   "html.020": "攔截艦：發動「攔截網」後，對方每次必殺技有 1/6 機率被攔截（第四場戰役雷達尚未使用時為 1/5）。此外，只要攔截艦存活，從第 1 回合起，對方每次<b>普通攻擊</b>都有 1/12 機率被攔截（不必發動）。單機模式中，電腦的攔截艦攔截你的普通攻擊則為 1/16。攔截成功時會播放影片並顯示「攔截成功」；關閉「必殺技動畫」時不播影片。",
   "html.021": "核子潛艇潛航：核子潛艇被命中<b>一發</b>（普通攻擊或必殺技皆同）時，雙方畫面會出現「立即潛航」並播放影片，潛艇隨即轉移到沒被攻擊過、沒被雷達掃過的安全海域。對方地圖上它仍然隱藏，但狀態為「受傷・潛航中」；潛航後再被打到船身任何一格就立即沉沒。若必殺技一次擊中它的兩格，則直接沉沒、來不及潛航。",
-  "html.022": "連線對戰：只能使用戰役 4 之後的戰場，採三戰兩勝；第一局房主先攻，之後每局由上一局的輸方先攻（平手不計分、順序不變）。<b>敗者福利</b>：第二局起，雙方布局完成後，上一局的敗方先播放電磁砲影片，並隨機對勝方海域尚未被攻擊的一條 5 格直線發動真實攻擊（位置無法選擇，不限邊緣；該處有艦艇就會受傷），然後敗方先攻。連線時不使用雷達。",
+  "html.022": "連線對戰：使用戰役 4 的戰場，採三戰兩勝；第一局房主先攻，之後每局由上一局的輸方先攻（平手不計分、順序不變）。<b>敗者福利</b>：第二局起，雙方布局完成後，上一局的敗方先播放電磁砲影片，並隨機對勝方海域尚未被攻擊的一條 5 格直線發動真實攻擊（位置無法選擇，不限邊緣；該處有艦艇就會受傷），然後敗方先攻。連線時不使用雷達。",
+  "html.032": "戰役 5～10：10×10、沒有回合限制（打到一方全滅為止），有雷達，並加入「隨機事件」：第 4 回合起每回合 1/6 機率、同時最多 1 個、雙方條件相同。🌫 濃霧＝雙方各有一塊 4×4 被霧遮住（1～3 回合），無法偵測也無法攻擊；📦 補給空投＝雙方各有一項冷卻中的技能冷卻縮短 1 回合；🌬 強風＝每次普通攻擊隨機偏移上下左右一格（1～4 回合，偏出場外留在原處，技能不偏移）。連線對戰與多方模式也有隨機事件。",
   "html.023": "最終回合結算：只有一方的核子潛艇撐到最後，該方獲勝；雙方潛艇都被擊沉，比存活艦艇數，多者勝，相同平手；雙方潛艇都存活，判定平手。最終回合前若有一方全軍覆沒，另一方直接獲勝（雙方同時全滅為平手）。",
   "html.024": "單一戰役失敗或平手時，回到該戰役的起點重新挑戰。已解鎖的戰役可在上方隨時選擇。",
   "html.025": "手機上使用必殺技：第一次點格子預覽範圍，再點同一格確認。",
@@ -771,7 +819,7 @@ NV.register('zh-TW', '繁體中文', {
   "config.006": "近海戰役",
   "config.007": "外海戰役",
   "config.008": "深海戰役",
-  "config.009": "終局戰役",
+  "config.009": "雷達戰役",
   "config.010": "前往下一海域，解鎖新船「攔截艦」（二格）",
   "config.011": "必殺技「攔截網」：發動後，只要本艦存活，對方每次發動攻擊型必殺技都有機率被攔截（該次攻擊無效）：我方預設 1/6；第四場戰役起，雷達還沒用掉時提高為 1/5。另外，不論有沒有發動攔截網，只要攔截艦存活，從第 1 回合起，對方的每次普通攻擊都有 1/12 機率被攔截（單機模式中，電腦的攔截艦攔截你的普通攻擊為 1/16）。",
   "config.012": "第二場戰役地圖擴張為 8×8 格",
@@ -789,6 +837,18 @@ NV.register('zh-TW', '繁體中文', {
   "config.024": "神風潛艇衝撞對方航空母艦或戰艦（優先）：目標擊沉，並引爆以目標為中心的 3×3 九宮格；潛艇自己同歸於盡（取代本回合攻擊）。對方沒有 3 格以上的船時無法使用",
   "config.025": "攔截網",
   "config.026": "發動後只要本艦存活，每次對方發動攻擊型必殺技有 1/6 機率被攔截（第四場戰役雷達尚未使用時為 1/5；本回合仍可普通攻擊）。另外攔截艦存活時，對方每次普通攻擊另有 1/12 機率被攔截（不必發動；單機中電腦的攔截艦為 1/16）",
+  "config.027": "霧海戰役",
+  "config.028": "風暴戰役",
+  "config.029": "迷霧深淵",
+  "config.030": "怒海戰役",
+  "config.031": "決戰前夜",
+  "config.032": "最終決戰",
+  "config.033": "前往下一海域，新功能「隨機事件」",
+  "config.034": "從第五場戰役起，戰場會隨機出現事件（第 4 回合起，每回合 1/6 機率，同時最多 1 個，雙方條件相同）：🌫 濃霧＝雙方各有一塊 4×4 被霧遮住，無法偵測也無法攻擊，持續 1～3 回合；📦 補給空投＝雙方各有一項冷卻中的技能，冷卻縮短 1 回合；🌬 強風＝每次普通攻擊會隨機偏移上下左右一格，持續 1～4 回合。上方狀態列會顯示目前的事件與剩餘回合。",
+  "config.035": "第五場戰役：地圖 10×10 格，沒有回合限制，有雷達與隨機事件",
+  "config.036": "前往下一海域",
+  "config.037": "敵方艦隊更加警戒，海上的事件依舊難以預料。",
+  "config.038": "地圖維持 10×10 格，沒有回合限制，有雷達與隨機事件",
 
   /* ── assets ── */
   "assets.001": "空襲・指揮官圖",
@@ -852,13 +912,13 @@ NV.register('zh-TW', '繁體中文', {
 
   /* ── game ── */
   "game.001": "、",
-  "game.002": "第 {p0} 回合：必殺技",
+  "game.002": "第 {p0} 回合：必殺技首次可用",
   "game.003": "第 {p0} 回合：結算，潛艇存活則發射核彈",
   "game.004": "戰役 {p0} / {p1}・{p2}×{p3} 海域・{p4} 艘艦艇・{p5} 回合定勝負",
-  "game.005": "戰役 {p0}「{p1}」：{p2}×{p3} 海域，共 {p4} 回合，必殺技回合：第 {p5} 回合。",
+  "game.005": "戰役 {p0}「{p1}」：{p2}×{p3} 海域，共 {p4} 回合；必殺技採冷卻制，首次可用：第 {p5} 回合。",
   "game.006": "本戰役新增：攔截艦（2 格）。",
   "game.007": "本戰役新增：神風潛艇（3 格）。",
-  "game.008": "本戰役新增：雷達（第 1～5 回合內可使用一次，隨機偵測 4 處 2×2 區塊；第 22 回合仍未使用則自動顯示敵方核子潛艇的 5×5 可能範圍）。",
+  "game.008": "本戰役新增：雷達（第 1～5 回合內可使用一次，隨機偵測 {p1} 處 2×2 區塊；第 {p0} 回合仍未使用則自動顯示敵方核子潛艇的 5×5 可能範圍）。",
   "game.009": "艦隊已隨機部署。可按「重新配置」，滿意後按「開始戰鬥」。",
   "game.010": "艦隊部署完成，等待對手…",
   "game.011": "開始戰鬥！第 1 回合，由你先攻。",
@@ -868,7 +928,6 @@ NV.register('zh-TW', '繁體中文', {
   "game.015": "第 {p0} 回合：攔截艦展開「攔截網」，本回合仍可普通攻擊。",
   "game.016": "攔截網已展開",
   "game.017": "第 {p0} 回合：你選擇發動「{p1}」。",
-  "game.018": "第 {p0} 回合：你選擇普通攻擊。",
   "game.019": "{p0}：{p1}",
   "game.020": "雷達掃描：衛星穿過雲層，看到 {p0} 處 2×2 區塊（{p1} 格艦艇信號）。",
   "game.021": "雷達：4 處區塊共偵測到 {p0} 格艦艇信號",
@@ -908,6 +967,9 @@ NV.register('zh-TW', '繁體中文', {
   "game.055": "雙方核子潛艇都已被擊沉，比較存活艦艇：我方 {p0} 艘、敵方 {p1} 艘，敵方獲勝。",
   "game.056": "雙方核子潛艇都已被擊沉，存活艦艇同為 {p0} 艘，判定平手。",
   "game.058": "本局種子：{p0}（網址後面加上 ?seed={p0} 可以重玩同樣的敵艦配置；-數字＝你按了幾次「重新配置」）",
+  "game.059": "戰役 {p0} / {p1}・{p2}×{p3} 海域・{p4} 艘艦艇・沒有回合限制，打到一方全滅為止",
+  "game.060": "戰役 {p0}「{p1}」：{p2}×{p3} 海域，沒有回合限制（打到一方全滅為止）；必殺技採冷卻制，首次可用：第 {p4} 回合。",
+  "game.061": "核彈：中心 {p0}（5×5）",
   "game.057": "第 {p0} 回合結束，進入結算。",
 
   /* ── render ── */
@@ -939,7 +1001,6 @@ NV.register('zh-TW', '繁體中文', {
   "render.026": "第 {p0} 回合開始。",
   "render.027": "第 {p0} 回合結束，<b>進入結算</b>…",
   "render.028": "<b>戰鬥結束</b>…",
-  "render.029": "第 {p0} 回合：<b>選擇必殺技</b>。",
   "render.030": "勝利",
   "render.031": "敗北",
   "render.032": "平手",
@@ -958,16 +1019,6 @@ NV.register('zh-TW', '繁體中文', {
   "render.045": "部署",
 
   /* ── dialogs ── */
-  "dialogs.001": "<button type=\"button\" class=\"opt skill\" data-m=\"air\"><b>航空母艦・空襲</b><span>{p0}</span>{p1}</button>",
-  "dialogs.002": "<button type=\"button\" class=\"opt skill\" data-m=\"hammer\"><b>戰艦・雷神之槌</b><span>{p0}，可切換方向</span>{p1}</button>",
-  "dialogs.003": "<button type=\"button\" class=\"opt skill\" data-m=\"hunter\"><b>神風潛艇・自殺攻擊</b><span>{p0}</span></button>",
-  "dialogs.004": "<button type=\"button\" class=\"opt\" disabled><b>攔截艦・攔截網運作中</b><span>本艦存活期間，敵方每次必殺技有 {p0} 機率被攔截</span></button>",
-  "dialogs.005": "<button type=\"button\" class=\"opt skill\" data-m=\"shield\"><b>攔截艦・攔截網</b><span>{p0}</span></button>",
-  "dialogs.006": "<button type=\"button\" class=\"opt\" disabled><b>核子潛艇・待命中</b><span>撐到第 {p0} 回合且對方潛艇已沉，即可獨享核彈勝利</span></button>",
-  "dialogs.007": "<button type=\"button\" class=\"opt\" data-m=\"\"><b>不使用，普通攻擊</b><span>攻擊單一格</span></button>",
-  "dialogs.008": "沒有可用的攻擊型必殺技",
-  "dialogs.009": "選擇本回合的攻擊方式",
-  "dialogs.010": "<div class=\"eyebrow\">第 {p0} 回合・必殺技</div><h2>{p1}</h2><div class=\"opts\">{p2}</div>",
   "dialogs.011": "<div class=\"u-name\">{p0}・{p1} 格</div>",
   "dialogs.012": "<div class=\"u-name\">雷達</div>",
   "dialogs.013": "<div class=\"eyebrow\">戰役 {p0} 勝利</div>\n    <h2>{p1}</h2>{p2}{p3}\n    <p class=\"u-desc\">{p4}</p><p class=\"u-map\">{p5}</p>\n    <p class=\"u-desc\" style=\"opacity:.8\">{p6}</p>\n    <div class=\"controls\" style=\"justify-content:flex-end\">\n      <button type=\"button\" class=\"btn\" id=\"rClose\">查看海域</button>\n      <button type=\"button\" class=\"btn primary\" id=\"rNext\">前往下一海域</button>\n    </div>",
@@ -1073,6 +1124,76 @@ NV.register('zh-TW', '繁體中文', {
   "pwa.001": "📲 安裝成 App",
   "pwa.002": "有新版本已下載，重新開啟遊戲就會更新。",
   "pwa.003": "已安裝！可以從主畫面開啟，離線也能玩。",
+  "event.001": "濃霧",
+  "event.002": "補給空投",
+  "event.003": "強風",
+  "event.004": "雙方各有一塊 4×4 被霧遮住，無法偵測也無法攻擊，持續 1～3 回合。",
+  "event.005": "雙方各有一項冷卻中的技能，冷卻縮短 1 回合。",
+  "event.006": "雙方每次普通攻擊都會隨機偏移上下左右一格，偏出場外則留在原處，持續 1～4 回合。",
+  "event.007": "🌫 濃霧來襲！雙方各有一塊 4×4 被霧遮住，無法偵測也無法攻擊（持續 {p0} 回合）。",
+  "event.008": "🌬 強風來襲！普通攻擊會隨機偏移一格（持續 {p0} 回合）。",
+  "event.009": "📦 補給空投：{p0}的「{p1}」冷卻縮短 1 回合。",
+  "event.010": "📦 補給空投：目前沒有冷卻中的技能，空投落空。",
+  "event.011": "「{p0}」結束了。",
+  "event.012": "{p0}・剩 {p1} 回合",
+  "event.013": "我方",
+  "event.014": "敵方",
+  "event.015": "強風使攻擊從 {p0} 偏移到 {p1}。",
+  "event.016": "強風吹動，但攻擊仍落在 {p0}（偏出場外）。",
+  "event.017": "濃霧遮住了這一格，無法攻擊。",
+  "event.018": "（濃霧）",
+  "event.019": "新功能「隨機事件」",
+  "event.020": "下一個海域",
+  "event.021": "本關會出現隨機事件（濃霧、補給空投、強風）：第 {p0} 回合起，每回合有機率發生，雙方條件相同。",
+  "up.001": "裝甲",
+  "up.002": "攻擊強化",
+  "up.003": "雷達強化",
+  "up.010": "戰役升級",
+  "up.011": "升級點數：{p0}",
+  "up.013": "升級（{p0} 點）",
+  "up.015": "點數不足",
+  "up.017": "升級只用在單人戰役；連線對戰與多方模式不受影響。要從下一場戰鬥起生效（部署階段購買會立刻生效）。",
+  "up.018": "重新分配（退還已花的點數）",
+  "up.019": "確定要取消全部已買的升級並退回點數嗎？",
+  "up.020": "關閉",
+  "up.021": "🔧 升級",
+  "up.022": "本關獲得 {p0} 點升級點數（目前共 {p1} 點）。{p2}",
+  "up.023": "快速獲勝加成 ＋{p0}！",
+  "up.024": "這一關的點數之前已領過，不會重複給。",
+  "up.025": "首次過關每關 {p0} 點，在回合上限的三分之二內獲勝再加 {p1} 點。",
+  "up.026": "必殺技",
+  "up.027": "幻影",
+  "up.030": "全艦強化：所有艦艇（潛艇除外）每一格要被打 2 下才算命中",
+  "up.031": "重裝甲：航空母艦與戰艦每格再多 1 點耐久（共 3 下）",
+  "up.032": "加裝彈藥：空襲與大錘各多 1 次",
+  "up.033": "加裝彈藥二：空襲與大錘各再多 1 次",
+  "up.034": "快速裝填：所有必殺技冷卻縮短 1 回合",
+  "up.035": "強力攻擊：普通攻擊約 1/5 機率直接造成 2 下傷害",
+  "up.036": "輔助雷達：雷達多看 1 個區塊",
+  "up.037": "輔助雷達二：雷達再多看 1 個區塊",
+  "up.038": "超聲波：潛艇提示提早 2 回合",
+  "up.039": "超聲波二：潛艇提示再提早 2 回合",
+  "up.040": "看破：雷達能標出電腦的幻影艦",
+  "up.041": "空襲擴大：九宮格上下左右各再延伸一格（共 13 格）",
+  "up.042": "大錘擴大：一線 5 格前後各再延伸一格（共 7 格）",
+  "up.043": "戰鬥機升空：攔截網攔截空襲的機率 +約 8%（1/6→1/4）",
+  "up.044": "準度提升：攔截艦攔截普通攻擊的機率 1/12→1/8",
+  "up.045": "幻影艦：每場隨機多出現 1 艘幻影艦",
+  "up.046": "幻影艦二：再多 1 艘幻影艦",
+  "up.050": "戰役 6 起解鎖（偵查艦）",
+  "up.051": "戰役 7 起解鎖（敵方幻影艦）",
+  "up.052": "戰役 8 起解鎖（我方幻影艦）",
+  "up.053": "尚未開放（之後的版本）",
+  "up.054": "需先買「{p0}」",
+  "up.055": "已購買",
+  "up.057": "戰役 6 起解鎖（敵方有裝甲才有用）",
+  "up.058": "進入下一戰役 ▶",
+  "skill.001": "{p0}：第 {p1} 回合可用",
+  "skill.002": "{p0}：第 {p1} 次行動可用",
+  "skill.003": "<b>自殺攻擊</b>：神風潛艇會衝撞對方主力艦並與之同歸於盡。確定要發動嗎？",
+  "skill.004": "確認發動",
+  "skill.005": "請先按「確認發動」，或再按一次技能按鈕取消。",
+  "skill.006": "✕ 取消必殺技",
   "video.001": "🔇 點這裡開啟聲音",
   "board.001": "繪圖：",
   "board.002": "畫布",
@@ -1088,20 +1209,16 @@ NV.register('zh-TW', '繁體中文', {
   "multi.009": "你和 1 位電腦盟友 vs 2 個電腦",
   "multi.010": "你和 1 位盟友 vs 1 個電腦",
   "multi.011": "你 vs 3 個電腦，各自為戰",
-  "multi.012": "每格耐久 2・沒有回合上限，艦艇全沉就淘汰・隊伍交錯出手・自己的第 5、10… 次行動可用必殺技・第 25 次行動起可發射一次性核彈・盟友淘汰時你會得到「最後一擊」",
+  "multi.012": "每格耐久 2・沒有回合上限，艦艇全沉就淘汰・隊伍交錯出手・必殺技採冷卻制（自己的第 5～8 次行動起陸續可用）・第 25 次行動起可發射一次性核彈・會隨機出現濃霧、補給空投、強風事件・盟友淘汰時你會得到「最後一擊」",
   "multi.013": "我方",
   "multi.014": "盟友{p0}",
   "multi.015": "敵方{p0}",
   "multi.016": "多方對戰・{p0}・{p1}×{p1}・耐久 2・無回合限制",
   "multi.017": "輪到你：目標是<b>{p0}</b>。點縮圖可換目標，再點敵方海域的一格開火。",
   "multi.018": "輪到 <b>{p0}</b> 行動…",
-  "multi.019": "必殺技行動：請選擇攻擊方式。",
   "multi.020": "核彈：點目標海域選擇中心（5×5 範圍，整場只能用一次）。",
   "multi.021": "☢ 核彈（一次）",
   "multi.022": "取消核彈",
-  "multi.023": "<div class=\"eyebrow\">第 {p0} 次行動・必殺技</div><h2>選擇本次行動的攻擊方式</h2><div class=\"opts\">{p1}</div>",
-  "multi.024": "<button type=\"button\" class=\"opt skill\" data-m=\"nuke\"><b>☢ 核子彈</b><span>5×5 範圍，範圍內艦艇格直接炸毀，不會被攔截；整場只能用一次，需要核子潛艇存活。</span></button>",
-  "multi.025": "<button type=\"button\" class=\"opt\" disabled><b>☢ 核子彈・尚未可用</b><span>自己的第 {p0} 次行動起，且核子潛艇存活，才能發射。</span></button>",
   "multi.026": "{p0}→{p1}：{p2}，{p3}",
   "multi.027": "{p0}→{p1}：被攔截網攔截。",
   "multi.028": "<b>{p0} 被淘汰！</b>",
@@ -1127,7 +1244,7 @@ NV.register('zh-TW', '繁體中文', {
   "multi.048": "⏩ 快轉",
   "multi.049": "▶ 正常速度",
   "multi.050": "你的隊伍已全滅，電腦對打自動快轉。",
-  "multi.051": "小提示：點右側縮圖可換攻擊目標；你的第 5、10… 次行動可用必殺技；第 25 次行動起狀態列會出現 ☢ 核彈。",
+  "multi.051": "小提示：點右側縮圖可換攻擊目標；必殺技按鈕會出現在上方列（冷卻完畢才可用）；第 25 次行動起狀態列會出現 ☢ 核彈。",
   "multi.052": "核彈可用了！按狀態列的 ☢ 核彈，再點目標海域的中心格。",
 
   /* ── main ── */
@@ -1159,14 +1276,15 @@ NV.register('en', 'English', {
   "html.012": "Battle Log",
   "html.013": "Game Rules",
   "html.014": "4 campaigns. Each starts with a random fleet layout; press \"Reshuffle\" until you like it, then \"Start Battle\". You attack first each turn and the enemy fires back. A fully sunk ship is revealed in enemy waters and burns as it sinks.",
-  "html.015": "Campaign 1: 6×6, 14 turns. Carrier (4 cells), Battleship (3), Nuclear Sub (2). Special-skill turns: 5 and 10.",
-  "html.016": "Campaign 2: 8×8, 20 turns. Unlocks the Interceptor (2 cells). Skill turns: 5, 10, 15.",
-  "html.017": "Campaign 3: 10×10, 28 turns. Unlocks the Kamikaze Sub (3 cells). Skill turns: 5, 10, 15, 20, 25.",
+  "html.015": "Campaign 1: 6×6, 14 turns. Carrier (4 cells), Battleship (3), Nuclear Sub (2). Skills use cooldowns: Thunder Hammer from turn 5, Air Raid from turn 6.",
+  "html.016": "Campaign 2: 8×8, 20 turns. Unlocks the Interceptor (2 cells). Skills use cooldowns; the Intercept Net can be deployed from turn 8.",
+  "html.017": "Campaign 3: 10×10, 28 turns. Unlocks the Kamikaze Sub (3 cells). Skills use cooldowns; Suicide Attack is available from turn 8.",
   "html.018": "Campaign 4: 10×10, 28 turns. Unlocks Radar: during turns 1–5 press \"Use Radar\" and a satellite looks through the clouds, randomly revealing 4 separate 2×2 blocks of enemy waters and the ship signals in them. One use only. While radar is unused, your Intercept Net rate rises from 1/6 to 1/5. If it is still unused at turn 22, the system marks a 5×5 area where the enemy nuclear sub may be. A victory trophy appears after you clear it.",
-  "html.019": "Skills: the Carrier's \"Air Raid\" hits a 3×3 area (9 cells); the Battleship's \"Thunder Hammer\" hits a straight line of 5 cells, horizontal or vertical (press R or the button to rotate); the Kamikaze Sub's \"Suicide Attack\" rams a living enemy Carrier or Battleship first, sinks it and detonates a 3×3 blast centred on it, and the Kamikaze sub is lost too (unusable if the enemy has no ship of 3+ cells); the Interceptor's \"Intercept Net\", once active and while the ship lives, has a 1/6 chance to cancel each enemy attacking skill (you may still make a normal attack that turn). The enemy uses skills too.",
+  "html.019": "Skills: the Carrier's \"Air Raid\" hits a 3×3 area (9 cells); the Battleship's \"Thunder Hammer\" hits a straight line of 5 cells, horizontal or vertical (press R or the button to rotate); the Kamikaze Sub's \"Suicide Attack\" rams a living enemy Carrier or Battleship first, sinks it and detonates a 3×3 blast centred on it, and the Kamikaze sub is lost too (unusable if the enemy has no ship of 3+ cells); the Interceptor's \"Intercept Net\", once active and while the ship lives, has a 1/6 chance to cancel each enemy attacking skill (you may still make a normal attack that turn). The enemy uses skills too. Skills use cooldowns: Thunder Hammer from turn 5 (5-turn cooldown, max 2 uses); Air Raid from turn 6 (6-turn cooldown, once per battle; single-player upgrades can add uses and cut cooldowns); Suicide Attack from turn 8 (once); Intercept Net from turn 8 (deploy once; lasts while the ship lives). Ready skills appear in the top bar; skip them and make a normal attack and the buttons stay.",
   "html.020": "Interceptor: after \"Intercept Net\" is active, each enemy skill has a 1/6 chance to be intercepted (1/5 in Campaign 4 while radar is unused). Also, as long as the Interceptor lives, from turn 1 every enemy <b>normal attack</b> has a 1/12 chance to be intercepted (no activation needed). In single-player, the computer's Interceptor stops your normal attacks at 1/16 instead. A successful intercept plays a video and shows \"Intercepted!\"; no video if \"Skill animations\" is off.",
   "html.021": "Nuclear sub dive: when the nuclear sub takes <b>exactly one hit</b> (normal attack or skill), both screens show \"Dive now!\" with a video, and the sub relocates to safe water that was never attacked or scanned. It stays hidden on the enemy map with the status \"Damaged · Submerged\"; after diving, any hit on its hull sinks it at once. If a skill hits two of its cells at once, it sinks immediately without time to dive.",
-  "html.022": "Online battle: only on Campaign 4 or later boards, best of three. The host attacks first in game 1; afterwards the loser of the previous game goes first (draws are not scored, order unchanged). <b>Loser's bonus</b>: from game 2, once both fleets are ready, the previous loser first plays the railgun video and then makes a real attack on a random straight line of 5 not-yet-attacked cells in the winner's waters (position cannot be chosen, not limited to the edge; any ship there is damaged). Then the loser attacks first. Radar is not used online.",
+  "html.022": "Online battle: on the Campaign 4 board, best of three. The host attacks first in game 1; afterwards the loser of the previous game goes first (draws are not scored, order unchanged). <b>Loser's bonus</b>: from game 2, once both fleets are ready, the previous loser first plays the railgun video and then makes a real attack on a random straight line of 5 not-yet-attacked cells in the winner's waters (position cannot be chosen, not limited to the edge; any ship there is damaged). Then the loser attacks first. Radar is not used online.",
+  "html.032": "Campaigns 5–10: 10×10, no turn limit (fight to the last ship), with radar plus Random Events: from turn 4, 1/6 chance each turn, at most one at a time, affecting both sides equally. 🌫 Fog hides a 4×4 area on each board for 1-3 turns (no scanning or attacking); 📦 Supply drop cuts one cooling-down skill's cooldown by 1 turn per side; 🌬 Gale makes each normal attack drift one cell up/down/left/right for 1-4 turns (off-board stays put; skills don't drift). Online battles and multi-player mode also have random events.",
   "html.023": "Final settlement: if only one side's nuclear sub survives, that side wins; if both subs are sunk, the side with more surviving ships wins, equal is a draw; if both subs survive, it is a draw. If one side is wiped out before the last turn, the other wins at once (both wiped out at the same time is a draw).",
   "html.024": "If you lose or draw a campaign, you restart that campaign. Unlocked campaigns can be chosen at any time at the top.",
   "html.025": "On phones, when using a skill: tap a cell once to preview the area, tap the same cell again to confirm.",
@@ -1187,7 +1305,7 @@ NV.register('en', 'English', {
   "config.006": "Coastal Campaign",
   "config.007": "Open Sea Campaign",
   "config.008": "Deep Sea Campaign",
-  "config.009": "Final Campaign",
+  "config.009": "Radar Campaign",
   "config.010": "On to the next waters: unlock a new ship, the \"Interceptor\" (2 cells)",
   "config.011": "Skill \"Intercept Net\": once active and while this ship lives, each enemy attacking skill has a chance to be intercepted (that attack is void): 1/6 for you by default; from Campaign 4, 1/5 while radar is unused. Also, whether or not the net is active, as long as the Interceptor lives, every enemy normal attack has a 1/12 chance to be intercepted from turn 1 (in single-player, the computer's Interceptor uses 1/16 against yours).",
   "config.012": "Campaign 2 expands the map to 8×8",
@@ -1205,6 +1323,18 @@ NV.register('en', 'English', {
   "config.024": "The Kamikaze Sub rams the enemy Carrier or Battleship (priority): the target sinks and a 3×3 blast centred on it detonates; the sub is lost too (replaces this turn's attack). Unusable if the enemy has no ship of 3+ cells",
   "config.025": "Intercept Net",
   "config.026": "Once active and while this ship lives, each enemy attacking skill has a 1/6 chance to be intercepted (1/5 in Campaign 4 while radar is unused; you may still make a normal attack this turn). Also, while the Interceptor lives, each enemy normal attack has a further 1/12 chance to be intercepted (no activation needed; 1/16 for the computer's Interceptor in single-player)",
+  "config.027": "Fog Sea",
+  "config.028": "Storm Campaign",
+  "config.029": "Misty Abyss",
+  "config.030": "Raging Sea",
+  "config.031": "Eve of Battle",
+  "config.032": "Final Battle",
+  "config.033": "On to the next waters: new feature \"Random Events\"",
+  "config.034": "From campaign 5 on, random events can strike the battlefield (from turn 4, 1/6 chance per turn, at most one at a time, affecting both sides equally): 🌫 Fog hides a 4×4 area on each board (no scanning or attacking) for 1-3 turns; 📦 Supply drop cuts one cooling-down skill's cooldown by 1 turn for each side; 🌬 Gale makes every normal attack drift one cell up/down/left/right for 1-4 turns. The top bar shows the current event and turns left.",
+  "config.035": "Campaign 5: 10×10 board, no turn limit, with radar and random events",
+  "config.036": "On to the next waters",
+  "config.037": "The enemy fleet is on higher alert, and the sea remains unpredictable.",
+  "config.038": "10×10 board, no turn limit, with radar and random events",
 
   /* ── assets ── */
   "assets.001": "Air Raid · commander image",
@@ -1268,13 +1398,13 @@ NV.register('en', 'English', {
 
   /* ── game ── */
   "game.001": ", ",
-  "game.002": "Turn {p0}: skill",
+  "game.002": "Turn {p0}: skill first available",
   "game.003": "Turn {p0}: settlement; a surviving sub launches its nuke",
   "game.004": "Campaign {p0} / {p1} · {p2}×{p3} waters · {p4} ships · decided in {p5} turns",
-  "game.005": "Campaign {p0} \"{p1}\": {p2}×{p3} waters, {p4} turns, skill turns: {p5}.",
+  "game.005": "Campaign {p0} \"{p1}\": {p2}×{p3} waters, {p4} turns; skills use cooldowns, first available on turn: {p5}.",
   "game.006": "New in this campaign: Interceptor (2 cells).",
   "game.007": "New in this campaign: Kamikaze Sub (3 cells).",
-  "game.008": "New in this campaign: Radar (usable once in turns 1–5, randomly scans 4 blocks of 2×2; if still unused at turn 22, a 5×5 area likely containing the enemy nuclear sub is shown automatically).",
+  "game.008": "New in this campaign: Radar (usable once in turns 1–5, randomly scans {p1} blocks of 2×2; if still unused at turn {p0}, a 5×5 area likely containing the enemy nuclear sub is shown automatically).",
   "game.009": "Your fleet was deployed at random. Press \"Reshuffle\" until satisfied, then \"Start Battle\".",
   "game.010": "Fleet deployed, waiting for the opponent…",
   "game.011": "Battle begins! Turn 1, you attack first.",
@@ -1284,7 +1414,6 @@ NV.register('en', 'English', {
   "game.015": "Turn {p0}: the Interceptor deploys its \"Intercept Net\"; you can still make a normal attack this turn.",
   "game.016": "Intercept Net deployed",
   "game.017": "Turn {p0}: you chose \"{p1}\".",
-  "game.018": "Turn {p0}: you chose a normal attack.",
   "game.019": "{p0}: {p1}",
   "game.020": "Radar scan: the satellite sees {p0} blocks of 2×2 through the clouds ({p1} ship-signal cells).",
   "game.021": "Radar: {p0} ship-signal cells in total across the 4 blocks",
@@ -1324,6 +1453,9 @@ NV.register('en', 'English', {
   "game.055": "Both nuclear subs were sunk. Surviving ships: yours {p0}, enemy {p1}. The enemy wins.",
   "game.056": "Both nuclear subs were sunk. Both sides have {p0} ships left: a draw.",
   "game.058": "Seed: {p0} (add ?seed={p0} to the page address to replay the same enemy fleet; the -number is how many times you pressed Reshuffle)",
+  "game.059": "Campaign {p0} / {p1} · {p2}×{p3} waters · {p4} ships · no turn limit, fight to the last ship",
+  "game.060": "Campaign {p0} \"{p1}\": {p2}×{p3} waters, no turn limit (fight to the last ship); skills use cooldowns, first available on turn: {p4}.",
+  "game.061": "Nuke: center {p0} (5×5)",
   "game.057": "Turn {p0} is over; moving to settlement.",
 
   /* ── render ── */
@@ -1355,7 +1487,6 @@ NV.register('en', 'English', {
   "render.026": "Turn {p0} begins.",
   "render.027": "Turn {p0} is over, <b>moving to settlement</b>…",
   "render.028": "<b>Battle over</b>…",
-  "render.029": "Turn {p0}: <b>choose a skill</b>.",
   "render.030": "Victory",
   "render.031": "Defeat",
   "render.032": "Draw",
@@ -1374,16 +1505,6 @@ NV.register('en', 'English', {
   "render.045": "Deploy",
 
   /* ── dialogs ── */
-  "dialogs.001": "<button type=\"button\" class=\"opt skill\" data-m=\"air\"><b>Carrier · Air Raid</b><span>{p0}</span>{p1}</button>",
-  "dialogs.002": "<button type=\"button\" class=\"opt skill\" data-m=\"hammer\"><b>Battleship · Thunder Hammer</b><span>{p0}, direction can be switched</span>{p1}</button>",
-  "dialogs.003": "<button type=\"button\" class=\"opt skill\" data-m=\"hunter\"><b>Kamikaze Sub · Suicide Attack</b><span>{p0}</span></button>",
-  "dialogs.004": "<button type=\"button\" class=\"opt\" disabled><b>Interceptor · Intercept Net active</b><span>While this ship lives, each enemy skill has a {p0} chance to be intercepted</span></button>",
-  "dialogs.005": "<button type=\"button\" class=\"opt skill\" data-m=\"shield\"><b>Interceptor · Intercept Net</b><span>{p0}</span></button>",
-  "dialogs.006": "<button type=\"button\" class=\"opt\" disabled><b>Nuclear Sub · on standby</b><span>Survive to turn {p0} with the enemy sub sunk to win alone with the nuke</span></button>",
-  "dialogs.007": "<button type=\"button\" class=\"opt\" data-m=\"\"><b>Skip, normal attack</b><span>Attacks a single cell</span></button>",
-  "dialogs.008": "No attacking skill available",
-  "dialogs.009": "Choose this turn's attack",
-  "dialogs.010": "<div class=\"eyebrow\">Turn {p0} : skill</div><h2>{p1}</h2><div class=\"opts\">{p2}</div>",
   "dialogs.011": "<div class=\"u-name\">{p0}・{p1}  cells</div>",
   "dialogs.012": "<div class=\"u-name\">Radar</div>",
   "dialogs.013": "<div class=\"eyebrow\">Campaign  {p0} Victory</div>\n    <h2>{p1}</h2>{p2}{p3}\n    <p class=\"u-desc\">{p4}</p><p class=\"u-map\">{p5}</p>\n    <p class=\"u-desc\" style=\"opacity:.8\">{p6}</p>\n    <div class=\"controls\" style=\"justify-content:flex-end\">\n      <button type=\"button\" class=\"btn\" id=\"rClose\">View waters</button>\n      <button type=\"button\" class=\"btn primary\" id=\"rNext\">On to the next waters</button>\n    </div>",
@@ -1489,6 +1610,76 @@ NV.register('en', 'English', {
   "pwa.001": "📲 Install as app",
   "pwa.002": "A new version was downloaded. Reopen the game to update.",
   "pwa.003": "Installed! Open it from your home screen; it works offline.",
+  "event.001": "Fog",
+  "event.002": "Supply Drop",
+  "event.003": "Gale",
+  "event.004": "Each side gets a 4×4 area hidden in fog: it can't be scanned or attacked. Lasts 1-3 turns.",
+  "event.005": "Each side has one cooling-down skill's cooldown cut by 1 turn.",
+  "event.006": "Every normal attack drifts one cell up/down/left/right at random; off the board it stays put. Lasts 1-4 turns.",
+  "event.007": "🌫 Fog rolls in! A 4×4 area on each board can't be scanned or attacked ({p0} turns).",
+  "event.008": "🌬 Gale! Normal attacks drift one cell at random ({p0} turns).",
+  "event.009": "📦 Supply drop: {p0}'s \"{p1}\" cooldown reduced by 1 turn.",
+  "event.010": "📦 Supply drop: no skill is cooling down, nothing happens.",
+  "event.011": "\"{p0}\" has ended.",
+  "event.012": "{p0} · {p1} turns left",
+  "event.013": "Yours",
+  "event.014": "Enemy's",
+  "event.015": "The gale pushed the attack from {p0} to {p1}.",
+  "event.016": "The gale blew, but the attack still lands on {p0} (drift off the board).",
+  "event.017": "This cell is hidden by fog and can't be attacked.",
+  "event.018": " (fog)",
+  "event.019": "New: Random Events",
+  "event.020": "Next waters",
+  "event.021": "Random events (fog, supply drop, gale) can happen in this battle from turn {p0}; both sides are affected equally.",
+  "up.001": "Armor",
+  "up.002": "Attack boost",
+  "up.003": "Radar boost",
+  "up.010": "Campaign upgrades",
+  "up.011": "Upgrade points: {p0}",
+  "up.013": "Upgrade ({p0} pts)",
+  "up.015": "Not enough points",
+  "up.017": "Upgrades apply to single-player campaigns only; online and multi-player modes are unaffected. They take effect from the next battle (or immediately if bought during deployment).",
+  "up.018": "Re-allocate (refund spent points)",
+  "up.019": "Cancel all purchased upgrades and refund the points?",
+  "up.020": "Close",
+  "up.021": "🔧 Upgrades",
+  "up.022": "You earned {p0} upgrade points this battle ({p1} in total). {p2}",
+  "up.023": "Fast-win bonus +{p0}!",
+  "up.024": "Points for this campaign were already awarded.",
+  "up.025": "First win of each campaign: {p0} points, plus {p1} if you win within two thirds of the turn limit.",
+  "up.026": "Skills",
+  "up.027": "Phantoms",
+  "up.030": "Hull plating: every ship cell (except submarines) takes 2 hits to count",
+  "up.031": "Heavy armor: carrier and battleship cells get +1 durability (3 hits)",
+  "up.032": "Extra ammo: +1 use each for Air Strike and Hammer",
+  "up.033": "Extra ammo II: another +1 use each",
+  "up.034": "Quick reload: all special-skill cooldowns −1 turn",
+  "up.035": "Power shot: normal attacks have about a 1/5 chance to deal 2 hits",
+  "up.036": "Aux radar: radar scans +1 block",
+  "up.037": "Aux radar II: radar scans another +1 block",
+  "up.038": "Ultrasonic: sub hint comes 2 turns earlier",
+  "up.039": "Ultrasonic II: sub hint comes 2 more turns earlier",
+  "up.040": "See-through: radar marks the enemy's phantom ships",
+  "up.041": "Air Strike upgrade: the 3×3 extends one more cell in each direction (13 cells)",
+  "up.042": "Hammer upgrade: the 5-cell line extends one cell at each end (7 cells)",
+  "up.043": "Fighters scramble: Intercept Net vs Air Strike +~8% (1/6→1/4)",
+  "up.044": "Better aim: interceptor vs normal attacks 1/12→1/8",
+  "up.045": "Phantom ship: +1 random phantom ship per battle",
+  "up.046": "Phantom ship II: another +1 phantom ship",
+  "up.050": "Unlocks in campaign 6 (scout ship)",
+  "up.051": "Unlocks in campaign 7 (enemy phantoms)",
+  "up.052": "Unlocks in campaign 8 (your phantoms)",
+  "up.053": "Not available yet",
+  "up.054": "Requires \"{p0}\" first",
+  "up.055": "Owned",
+  "up.057": "Unlocks in campaign 6 (useful once enemies have armor)",
+  "up.058": "Next campaign ▶",
+  "skill.001": "{p0}: ready on turn {p1}",
+  "skill.002": "{p0}: ready on action {p1}",
+  "skill.003": "<b>Suicide Attack</b>: the Kamikaze Sub rams an enemy capital ship and is lost with it. Fire?",
+  "skill.004": "Confirm",
+  "skill.005": "Press \"Confirm\" first, or press the skill button again to cancel.",
+  "skill.006": "✕ Cancel skill",
   "video.001": "🔇 Tap to turn sound on",
   "board.001": "Drawing: ",
   "board.002": "Canvas",
@@ -1504,20 +1695,16 @@ NV.register('en', 'English', {
   "multi.009": "You and 1 computer ally vs 2 computers",
   "multi.010": "You and 1 ally vs 1 computer",
   "multi.011": "You vs 3 computers, everyone for themselves",
-  "multi.012": "Every cell has 2 HP. No turn limit: a side is eliminated when all its ships sink. Teams alternate. Your 5th, 10th… action can use a special attack. From your 25th action you may fire a one-time nuke. When an ally is eliminated you get a “Last Strike”.",
+  "multi.012": "Every cell has 2 HP. No turn limit: a side is eliminated when all its ships sink. Teams alternate. Skills use cooldowns (they unlock between your 5th and 8th action). From your 25th action you may fire a one-time nuke. When an ally is eliminated you get a “Last Strike”. Fog, supply drops and gales can also strike.",
   "multi.013": "You",
   "multi.014": "Ally {p0}",
   "multi.015": "Enemy {p0}",
   "multi.016": "Multiplayer・{p0}・{p1}×{p1}・2 HP・no turn limit",
   "multi.017": "Your move: target is <b>{p0}</b>. Tap a thumbnail to switch target, then tap a cell on the enemy sea to fire.",
   "multi.018": "<b>{p0}</b> is acting…",
-  "multi.019": "Special action: choose how to attack.",
   "multi.020": "Nuke: tap the target sea to pick the centre (5×5, one use per game).",
   "multi.021": "☢ Nuke (once)",
   "multi.022": "Cancel nuke",
-  "multi.023": "<div class=\"eyebrow\">Action {p0} : special</div><h2>Choose how to attack</h2><div class=\"opts\">{p1}</div>",
-  "multi.024": "<button type=\"button\" class=\"opt skill\" data-m=\"nuke\"><b>☢ Nuclear bomb</b><span>5×5 area; ship cells inside are destroyed outright; cannot be intercepted; once per game; needs a living nuclear sub.</span></button>",
-  "multi.025": "<button type=\"button\" class=\"opt\" disabled><b>☢ Nuclear bomb : not ready</b><span>Available from your action {p0}, and only while your nuclear sub survives.</span></button>",
   "multi.026": "{p0}→{p1}: {p2}, {p3}",
   "multi.027": "{p0}→{p1}: intercepted by the net.",
   "multi.028": "<b>{p0} is eliminated!</b>",
@@ -1543,7 +1730,7 @@ NV.register('en', 'English', {
   "multi.048": "⏩ Fast-forward",
   "multi.049": "▶ Normal speed",
   "multi.050": "Your team is out. The computers will fast-forward.",
-  "multi.051": "Tip: tap a thumbnail to switch target. Your 5th, 10th… action can use a special attack; from your 25th action a ☢ Nuke button appears.",
+  "multi.051": "Tip: tap a thumbnail to switch target. Skill buttons appear in the top bar once their cooldown is over; from your 25th action a ☢ Nuke button appears.",
   "multi.052": "Nuke ready! Press ☢ Nuke in the status bar, then tap the centre cell on the target sea.",
 
   /* ── main ── */
@@ -1573,13 +1760,17 @@ NV.data.ships = {
 <script>
 /* data/skills.js — 必殺技資料
    ship：哪一種艦艇活著才能用（要對應 data/ships.js 的 key）
-   name / desc：語系檔的鍵 */
+   first：第幾回合起第一次可以用（＝開局的冷卻；回合＝自己的第幾次行動）
+   cd：用完之後，第 t＋cd 回合起才能再用（第 t 回合用的話）
+   max：整場最多用幾次（攔截網：展開一次，之後持續到本艦被擊沉）
+   name / desc：語系檔的鍵
+   可用時，技能按鈕會一直出現在畫面上方列，直到用完次數或來源艦被擊沉；該回合不用就照常普通攻擊。 */
 NV.data = NV.data || {};
 NV.data.skills = {
-  air:    { ship: 'carrier',     name: 'config.019', desc: 'config.020' },
-  hammer: { ship: 'battleship',  name: 'config.021', desc: 'config.022' },
-  hunter: { ship: 'hunter',      name: 'config.023', desc: 'config.024' },
-  shield: { ship: 'interceptor', name: 'config.025', desc: 'config.026' },
+  air:    { ship: 'carrier',     first: 6, cd: 6, max: 1, name: 'config.019', desc: 'config.020' },
+  hammer: { ship: 'battleship',  first: 5, cd: 5, max: 2, name: 'config.021', desc: 'config.022' },
+  hunter: { ship: 'hunter',      first: 8, cd: 7, max: 1, name: 'config.023', desc: 'config.024' },
+  shield: { ship: 'interceptor', first: 8, cd: 0, max: 1, name: 'config.025', desc: 'config.026' },
 };
 
 </script>
@@ -1587,23 +1778,39 @@ NV.data.skills = {
 /* data/campaigns.js — 戰役表與解鎖畫面（要新增關卡，在 campaigns 陣列最後加一組）
    n       棋盤邊長（n×n，最大 10，因為座標用 A～J）
    turns   回合上限（最後一回合結算）
-   skills  哪幾回合可以用必殺技（1～turns 之間的整數，小到大）
+   （必殺技的回合與冷卻改由 data/skills.js 的 first／cd／max 決定；艦隊裡沒有對應艦艇就沒有該技能）
    fleet   這一關的艦艇（填 data/ships.js 的 key）
    title   戰役名稱（語系檔的鍵）
    radar   true＝這一關有雷達（只有單人模式）
+   nuke    true＝這一關有玩家手動發射的核彈（規則同多方模式；戰役 5 起）
+   armor   數字＝敵方艦艇（潛艇除外）每格耐久（戰役 6 起是 2）
+   events  true＝這一關會出現隨機事件（單人戰役才看這個；連線與多方模式一律有事件，見 data/events.js）
    unlocks 通關第 i 關後出現的解鎖畫面（第 1 項＝通關第 1 關…），鍵都在語系檔裡 */
 NV.data = NV.data || {};
 const _BASE3 = ['carrier', 'battleship', 'sub'];
 NV.data.campaigns = [
-  { n: 6,  turns: 14, skills: [5, 10],              fleet: _BASE3,                                         title: 'config.006' },
-  { n: 8,  turns: 20, skills: [5, 10, 15],          fleet: [..._BASE3, 'interceptor'],                     title: 'config.007' },
-  { n: 10, turns: 28, skills: [5, 10, 15, 20, 25],  fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.008' },
-  { n: 10, turns: 28, skills: [5, 10, 15, 20, 25],  fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.009', radar: true },
+  { n: 6,  turns: 14, fleet: _BASE3,                                         title: 'config.006' },
+  { n: 8,  turns: 20, fleet: [..._BASE3, 'interceptor'],                     title: 'config.007' },
+  { n: 10, turns: 28, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.008' },
+  { n: 10, turns: 28, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.009', radar: true },
+  // 戰役 5～10：有隨機事件（events: true；見 data/events.js）；turns: 0＝沒有回合限制（打到一方全滅為止）。目前內容相同，之後再逐關調整
+  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.027', radar: true, events: true },
+  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.028', radar: true, events: true, armor: 2 },
+  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.029', radar: true, events: true, armor: 2 },
+  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.030', radar: true, events: true, armor: 2 },
+  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.031', radar: true, events: true, armor: 2 },
+  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.032', radar: true, events: true, armor: 2 },
 ];
 NV.data.unlocks = [
   { kind: 'ship',  key: 'interceptor', head: 'config.010', desc: 'config.011', next: 'config.012' },
   { kind: 'ship',  key: 'hunter',      head: 'config.013', desc: 'config.014', next: 'config.015' },
   { kind: 'radar',                      head: 'config.016', desc: 'config.017', next: 'config.018' },
+  { kind: 'event',                      head: 'config.033', desc: 'config.034', next: 'config.035' },   // 通關戰役 4：隨機事件
+  { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },   // 通關戰役 5～9
+  { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
+  { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
+  { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
+  { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
 ];
 
 </script>
@@ -1613,15 +1820,16 @@ NV.data = NV.data || {};
 NV.data.rules = {
   radarUntil: 5,        // 雷達只能在第 1～N 回合使用（一次）
   sonarTurn: 22,        // 第幾回合若雷達沒用，自動標出敵方核子潛艇的 5×5 範圍
+  pvpMaxCamp: 3,        // 連線對戰可用的最後一個戰場（0 起算：3＝戰役 4；戰役 5～10 目前內容相同，不重複列出）
   pvpMinCamp: 3,        // 連線對戰只能用第 (N+1) 戰役之後的戰場（0 起算：3＝戰役 4）
   pvpWins: 2,           // 連線對戰先贏幾局（三戰兩勝＝2）
   radarBlocks: 4,       // 雷達一次看幾個 2×2 區塊
   multi: {              // 多方／無回合限制模式（R3.4～）
     cellHp: 2,          // 每格耐久（第一下變色、第二下才算命中）
-    skillEvery: 5,      // 每一方自己的第 5、10、15… 次行動可以用必殺技／攔截網
     nukeAt: 25,         // 自己的第幾次行動起可以用一次性核彈（需要核子潛艇還活著）
     actionCap: 200,     // 全場行動數上限，超過就比存活艦艇數
   },
+  aiSkillUse: 1 / 2,    // 電腦：技能可用時，這一回合有多少機率去用（R7.1；待老師玩過再調）
   intercept: {
     normal: 1 / 12,             // 普通攻擊被攔截（攔截艦存活就有）：玩家的攔截艦、連線對戰、多方模式都用這個值
     normalAI: 1 / 16,           // 僅限單機：電腦的攔截艦攔截玩家普通攻擊（R5.5 為了讓玩家有成就感，由 1/12 調降）
@@ -1634,11 +1842,74 @@ NV.data.rules = {
 
 </script>
 <script>
+/* data/events.js — 隨機事件（R7.2）
+   on      總開關（false＝完全沒有事件；測試舊基準時會關掉）
+   start   第幾回合起才可能發生（單機／連線＝回合數；多方＝輪數）
+   chance  沒有事件進行中時，每回合發生一個事件的機率
+   kinds   事件種類（同時最多 1 個、結束後才會有下一個、不會連續兩次同一種）
+     dur   [最短, 最長] 持續回合數（含發生的那一回合）；補給空投是瞬間事件，填 [0, 0]
+     size  濃霧的邊長（雙方各有一塊 size×size，落在自己的棋盤上）
+     trim  補給空投：雙方各隨機一項冷卻中的技能，冷卻縮短幾回合
+   name / desc：語系檔的鍵。結果由種子與回合決定，連線時雙方看到完全一樣的事件，且對雙方對稱。 */
+NV.data = NV.data || {};
+NV.data.events = {
+  on: true, start: 4, chance: 1 / 6,
+  kinds: {
+    fog:    { dur: [1, 3], size: 4, name: 'event.001', desc: 'event.004' },
+    supply: { dur: [0, 0], trim: 1, name: 'event.002', desc: 'event.005' },
+    storm:  { dur: [1, 4],          name: 'event.003', desc: 'event.006' },
+  },
+};
+
+</script>
+<script>
+/* data/upgrades.js — 戰役之間的升級（R7.3／R7.4；只有單人戰役，連線與多方模式不受影響）
+   過關得點數：每一關第一次獲勝得 win 點；加成 bonus 點（每關各只領一次，重打不會再給）：
+     有回合上限的關卡＝在上限的 fast 比例內獲勝；沒有回合上限的關卡（戰役 5 起）＝獲勝且我方沒有艦艇被擊沉。
+   items：每個細項 { id, cat, cost, name, req, gate, soon, 效果… }
+     cat   分頁：armor 裝甲／atk 攻擊／radar 雷達／skill 必殺技／phantom 幻影
+     req   要先買的項目 id 陣列
+     gate  解鎖條件（要玩到哪一關才能買）：gates 裡的數字＝戰役編號（0 起算）
+     soon  true＝效果還沒做，畫面上顯示「尚未開放」
+     效果 hp（艦艇每格耐久）max（技能次數＋）cd（冷卻回合＋）blocks（雷達多看幾塊）sonar（潛艇提示回合＋，負＝提早）
+          power（普通攻擊變成 2 下傷害的機率）airPlus／hammerPlus（範圍擴大）icptAir／icptNormal（攔截率增加）see（看破）phantom（我方幻影艦數＋）
+   name：語系檔的鍵（名稱與效果說明寫在同一句）。數字都能改。 */
+NV.data = NV.data || {};
+NV.data.upgrades = {
+  on: true,
+  win: 2, bonus: 1, fast: 2 / 3,
+  cats: [['armor', 'up.001'], ['atk', 'up.002'], ['radar', 'up.003'], ['skill', 'up.026'], ['phantom', 'up.027']],
+  gates: { armorFoe: 5, scout: 5, phantomFoe: 6, phantomMine: 7 },   // 戰役編號（0 起算）：玩到這一關才能買
+
+  items: [
+    { id: 'arm1', cat: 'armor', cost: 3, name: 'up.030', hp: { carrier: 2, battleship: 2, interceptor: 2, hunter: 2 } },   // 潛艇除外（潛航機制）
+    { id: 'arm2', cat: 'armor', cost: 3, name: 'up.031', req: ['arm1'], hp: { carrier: 3, battleship: 3 } },
+    { id: 'atk1', cat: 'atk', cost: 2, name: 'up.032', max: { air: 1, hammer: 1 } },
+    { id: 'atk2', cat: 'atk', cost: 2, name: 'up.033', req: ['atk1'], max: { air: 1, hammer: 1 } },
+    { id: 'cd', cat: 'atk', cost: 3, name: 'up.034', cd: -1 },
+    { id: 'power', cat: 'atk', cost: 3, name: 'up.035', gate: 'armorFoe', power: 1 / 5 },
+    { id: 'rad1', cat: 'radar', cost: 2, name: 'up.036', gate: 'scout', blocks: 1 },
+    { id: 'rad2', cat: 'radar', cost: 2, name: 'up.037', gate: 'scout', req: ['rad1'], blocks: 1 },
+    { id: 'son1', cat: 'radar', cost: 2, name: 'up.038', gate: 'scout', sonar: -2 },
+    { id: 'son2', cat: 'radar', cost: 2, name: 'up.039', gate: 'scout', req: ['son1'], sonar: -2 },
+    { id: 'see', cat: 'radar', cost: 4, name: 'up.040', gate: 'phantomFoe', soon: true, see: true },
+    { id: 'airx', cat: 'skill', cost: 2, name: 'up.041', airPlus: true },
+    { id: 'hamx', cat: 'skill', cost: 3, name: 'up.042', hammerPlus: true },
+    { id: 'fighter', cat: 'skill', cost: 2, name: 'up.043', icptAir: 1 / 12 },
+    { id: 'aim', cat: 'skill', cost: 2, name: 'up.044', icptNormal: 1 / 24 },
+    { id: 'ph1', cat: 'phantom', cost: 2, name: 'up.045', gate: 'phantomMine', soon: true, phantom: 1 },
+    { id: 'ph2', cat: 'phantom', cost: 2, name: 'up.046', gate: 'phantomMine', soon: true, req: ['ph1'], phantom: 1 },
+  ],
+};
+
+</script>
+<script>
 NV.lang = NV.pick();   /* 選定語言（?lang=…、上次的選擇，或預設繁體中文） */
 /* config.js — 全域設定與狀態：戰役表(CAMPS)、艦種(SHIPS)、必殺技(SKILLS)、解鎖(UNLOCKS)、全域狀態 S、計時器 */
 
 const RULES = NV.data.rules;
 const RADAR_UNTIL = RULES.radarUntil, SONAR_TURN = RULES.sonarTurn;
+const PVP_MAX_CAMP = RULES.pvpMaxCamp;
 const PVP_MIN_CAMP = RULES.pvpMinCamp;   // 連線對戰只能使用此戰役（含）之後的戰場
 const PVP_WINS = RULES.pvpWins;          // 連線對戰：先贏幾局
 let N = 6, LAST = 14, SKILL_TURNS = [5, 10], CAMP = 0, FLEET = [];
@@ -1646,14 +1917,16 @@ const COLS = 'ABCDEFGHIJ';
 /* 關卡、艦艇、技能的數字都在 data/*.js（給同學改）；這裡只把資料組成遊戲用的物件，名稱經語系檔取字。 */
 const SHIPS = {};
 Object.entries(NV.data.ships).forEach(([key, d]) => { SHIPS[key] = { key, name: NV.t(d.name), size: d.size }; });
-const CAMPS = NV.data.campaigns.map(c => ({ ...c, skills: [...c.skills], fleet: [...c.fleet], title: NV.t(c.title) }));
+const CAMPS = NV.data.campaigns.map(c => ({ ...c, fleet: [...c.fleet], title: NV.t(c.title) }));
 const UNLOCKS = NV.data.unlocks.map(u => ({ ...u, head: NV.t(u.head), desc: NV.t(u.desc), next: NV.t(u.next) }));
 const SKILLS = {};
 Object.entries(NV.data.skills).forEach(([key, d]) => { SKILLS[key] = { ship: d.ship, name: NV.t(d.name), desc: NV.t(d.desc) }; });
 let UNL = 0;
 function loadUnl() { try { UNL = Math.min(CAMPS.length - 1, Math.max(0, parseInt(localStorage.getItem('mnb-unl') || '0', 10) || 0)); } catch (e) {} }
 function saveUnl() { try { localStorage.setItem('mnb-unl', String(UNL)); } catch (e) {} }
-function applyCamp(i) { CAMP = i; const c = CAMPS[i]; N = c.n; LAST = c.turns; SKILL_TURNS = c.skills; FLEET = c.fleet.map(k => SHIPS[k]); }
+/* 這一關各技能「第一次可用」的回合（只算艦隊裡有來源艦的技能），給進度條標記用 */
+function skillFirstTurns(c) { return [...new Set(Object.values(NV.data.skills).filter(d => c.fleet.includes(d.ship) && d.first < (c.turns || Infinity)).map(d => d.first))].sort((a, b) => a - b); }
+function applyCamp(i) { CAMP = i; const c = CAMPS[i]; N = c.n; LAST = c.turns || Infinity; /* turns: 0＝沒有回合限制 */ SKILL_TURNS = skillFirstTurns(c); FLEET = c.fleet.map(k => SHIPS[k]); }
 applyCamp(0);
 const $ = id => document.getElementById(id);
 /* 亂數：遊戲規則用的亂數（部署、AI、攔截、雷達、潛航…）都在規則核心（js/core）裡，走同一條「種子亂數」：同樣的種子＋同樣的操作會打出同樣的戰局。
@@ -1728,28 +2001,120 @@ NV.core.makeRng = () => {
       if (ok) return ships;
     }
   }
-  const makeSide = (G, id) => ({ id, ships: placeFleet(G), map: Array.from({ length: G.n }, () => Array(G.n).fill(0)), shield: false, radar: [], ghost: [] });
+  /* 技能冷卻（R7.1）：side.sk[key] = { n: 已用次數, at: 下一次可用的回合 }。回合＝這一方自己的第幾次行動（單機＝G.turn；多方＝acts+1）。 */
+  const newSk = () => { const o = {}; for (const [k, d] of Object.entries(NV.data.skills)) o[k] = { n: 0, at: d.first }; return o; };
+  /* 升級（R7.3）：只有單人戰役的玩家方有 side.mod＝{ max:{技能:+n}, cd:n, hp:{艦艇:每格耐久}, blocks:n, sonar:n }；up＝{armor,atk,radar} 等級 */
+  function modOf(G, up) {
+    const U = NV.data.upgrades;
+    if (!up || !up.length || !U || !U.on || G.pvp || G.multi) return null;
+    const m = { max: {}, cd: 0, hp: {}, blocks: 0, sonar: 0, power: 0, airPlus: false, hammerPlus: false, icptAir: 0, icptNormal: 0, see: false, phantom: 0 };
+    for (const it of U.items) {
+      if (!up.includes(it.id)) continue;
+      Object.assign(m.hp, it.hp || {});
+      for (const [k, n] of Object.entries(it.max || {})) m.max[k] = (m.max[k] || 0) + n;
+      m.cd += it.cd || 0; m.blocks += it.blocks || 0; m.sonar += it.sonar || 0; m.phantom += it.phantom || 0;
+      m.power = Math.max(m.power, it.power || 0); m.icptAir += it.icptAir || 0; m.icptNormal += it.icptNormal || 0;
+      m.airPlus = m.airPlus || !!it.airPlus; m.hammerPlus = m.hammerPlus || !!it.hammerPlus; m.see = m.see || !!it.see;
+    }
+    return m;
+  }
+  /* 敵方裝甲：艦隊每艘（潛艇除外，潛航機制）每格耐久 hp；camp.armor 可以是數字（預設 2） */
+  function armorOf(side, hp) { const a = {}; side.ships.forEach(s => { if (s.key !== 'sub') a[s.key] = hp === true ? 2 : hp; }); return a; }
+  const skMax = (side, k) => NV.data.skills[k].max + ((side.mod && side.mod.max[k]) || 0);
+  const skCd = (side, k) => Math.max(NV.data.skills[k].cd ? 1 : 0, NV.data.skills[k].cd + ((side.mod && NV.data.skills[k].cd && side.mod.cd) || 0));
+  const sonarT = G => G.rules.sonarTurn + ((G.sides[G.me].mod && G.sides[G.me].mod.sonar) || 0);
+  const radarN = G => G.rules.radarBlocks + ((G.sides[G.me].mod && G.sides[G.me].mod.blocks) || 0);
+  const makeSide = (G, id) => ({ id, ships: placeFleet(G), map: Array.from({ length: G.n }, () => Array(G.n).fill(0)), shield: false, radar: [], ghost: [], sk: newSk(), mod: id === 'player' ? modOf(G, G.up) : null });
+  const turnIdx = (G, who) => G.multi ? G.sides[who].acts + 1 : G.turn;
+  /* 這一回合 who 可以用的技能（艦艇還活著、次數沒用完、冷卻完畢；獵殺還要對方有可自爆攻擊的目標；攔截網已展開就不再出現） */
+  function skillOptions(G, who, foes) {
+    const side = G.sides[who], t = turnIdx(G, who), out = [];
+    for (const [k, d] of Object.entries(NV.data.skills)) {
+      const st = side.sk && side.sk[k];
+      if (!st || !okShip(side, d.ship) || st.n >= skMax(side, k) || t < st.at) continue;
+      if (k === 'shield' && side.shield) continue;
+      if (k === 'hunter' && !foes.some(f => suicideTargets(f).length)) continue;
+      out.push(k);
+    }
+    return out;
+  }
+  /* 用掉一次技能：次數＋1，下次可用回合＝這回合＋冷卻 */
+  function useSkill(G, who, key) {
+    const st = G.sides[who].sk[key], d = NV.data.skills[key];
+    if (!st || !d) return;
+    st.n++; st.at = turnIdx(G, who) + skCd(G.sides[who], key);
+  }
+  /* 補給等效果用：把某技能的冷卻縮短 k 回合（不會早於現在；回傳有沒有真的縮短） */
+  function trimCooldown(G, who, key, k) {
+    const st = G.sides[who].sk[key], t = turnIdx(G, who);
+    if (!st || st.n >= skMax(G.sides[who], key) || st.at <= t) return false;
+    st.at = Math.max(t, st.at - k); return true;
+  }
 
   function radarBlocks(G, side) {
-    const N = G.n, tops = [];
+    const N = G.n, tops = [], di = G.sides.indexOf(side);
     for (let r = 0; r < N - 1; r++) for (let c = 0; c < N - 1; c++) tops.push([r, c]);
     for (let i = tops.length - 1; i > 0; i--) { const j = G.rng.int(i + 1); [tops[i], tops[j]] = [tops[j], tops[i]]; }
     const used = new Set(), out = [];
     for (const [r, c] of tops) {
       const cs = [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]];
-      if (cs.some(([a, b]) => used.has(a * N + b)) || cs.every(([a, b]) => side.map[a][b])) continue;
+      if (cs.some(([a, b]) => used.has(a * N + b) || fogged(G, di, a, b)) || cs.every(([a, b]) => side.map[a][b])) continue;
       cs.forEach(([a, b]) => used.add(a * N + b)); out.push(cs);
-      if (out.length === G.rules.radarBlocks) break;
+      if (out.length === radarN(G)) break;
     }
     return out;
+  }
+  /* ---- 隨機事件（R7.2）：G.event = { kind, left, fog? } ；G.evLast＝上一個事件種類 ----
+     事件由「種子＋回合」決定（不碰 G.rng），連線時雙方算出一樣的結果；效果對雙方對稱。 */
+  const evStr = G => G.event ? G.event.kind + ':' + G.event.left + ':' + JSON.stringify(G.event.fog || '') : '-';
+  /* 濃霧：某一方棋盤上的這一格被霧遮住（不能攻擊、雷達看不到）。如果霧外面已經沒有可打的格子，霧自動失效，避免卡死 */
+  function fogged(G, defIdx, r, c) {
+    const e = G.event;
+    if (!e || e.kind !== 'fog' || !e.fog || !e.fog[defIdx]) return false;
+    const [r0, c0] = e.fog[defIdx], z = e.size, inBox = (a, b) => a >= r0 && a < r0 + z && b >= c0 && b < c0 + z;
+    if (!inBox(r, c)) return false;
+    const map = G.sides[defIdx].map;
+    for (let a = 0; a < G.n; a++) for (let b = 0; b < G.n; b++) if ((!map[a][b] || map[a][b] === 3) && !inBox(a, b)) return true;
+    return false;
+  }
+  /* 每個回合開頭呼叫一次：進行中的事件倒數／結束；沒有事件時依機率抽一個。回傳事件陣列（eventStart／eventEnd） */
+  function eventTick(G) {
+    const E = NV.data.events, ev = [];
+    if (!E || !E.on || !(G.multi || G.pvp || (G.cfg && G.cfg.events))) return ev;   // 單人戰役只有標了 events 的關卡才有事件
+    if (G.event) { if (--G.event.left <= 0) { ev.push({ t: 'eventEnd', kind: G.event.kind }); G.event = null; } return ev; }
+    if (G.turn < E.start) return ev;
+    const rnd = C.mulberry(C.hashSeed(G.seed, 5000 + G.turn));
+    if (rnd() >= E.chance) return ev;
+    const kinds = Object.keys(E.kinds).filter(k => k !== G.evLast), kind = kinds[Math.floor(rnd() * kinds.length)], d = E.kinds[kind];
+    const dur = d.dur[0] + Math.floor(rnd() * (d.dur[1] - d.dur[0] + 1));
+    G.evLast = kind;
+    if (kind === 'supply') {   // 瞬間事件：每一方隨機一項「冷卻中」的技能，冷卻縮短
+      const res = [];
+      G.sides.forEach((sd, i) => {
+        if (sd.eliminated) return;
+        const t = turnIdx(G, i), cand = Object.keys(NV.data.skills).filter(k => { const st = sd.sk[k], dk = NV.data.skills[k]; return okShip(sd, dk.ship) && st.n < skMax(sd, k) && st.at > t; });
+        const pick = cand.length ? cand[Math.floor(rnd() * cand.length)] : null;
+        if (pick) trimCooldown(G, i, pick, d.trim);
+        res.push({ side: i, skill: pick });
+      });
+      ev.push({ t: 'eventStart', kind, dur: 0, res });
+      return ev;
+    }
+    G.event = { kind, left: dur, dur };
+    if (kind === 'fog') {
+      G.event.size = d.size; G.event.fog = {};
+      G.sides.forEach((sd, i) => { G.event.fog[i] = [Math.floor(rnd() * (G.n - d.size + 1)), Math.floor(rnd() * (G.n - d.size + 1))]; });
+    }
+    ev.push({ t: 'eventStart', kind, dur, fog: G.event.fog || null });
+    return ev;
   }
   const playerShieldRate = G => (!G.pvp && G.cfg.radar && !G.radarUsed) ? G.rules.intercept.skillPlayerRadarUnused : G.rules.intercept.skillPlayer;
   function shieldBlocks(G, defIdx, mode) {
     const def = G.sides[defIdx];
     if (!okShip(def, 'interceptor')) return false;
-    if (!mode) return G.rng.next() < (!G.pvp && !G.multi && defIdx === 1 ? G.rules.intercept.normalAI : G.rules.intercept.normal);
+    if (!mode) return G.rng.next() < (!G.pvp && !G.multi && defIdx === 1 ? G.rules.intercept.normalAI : G.rules.intercept.normal + ((def.mod && def.mod.icptNormal) || 0));
     if (!def.shield) return false;
-    return G.rng.next() < (G.pvp || G.multi ? G.rules.intercept.skillPvp : defIdx === 0 ? playerShieldRate(G) : G.rules.intercept.skillAI);
+    return G.rng.next() < (G.pvp || G.multi ? G.rules.intercept.skillPvp : defIdx === 0 ? playerShieldRate(G) + (mode === 'air' && def.mod ? def.mod.icptAir : 0) : G.rules.intercept.skillAI);
   }
   function diveSpot(G, defIdx, seed) {
     const N = G.n, def = G.sides[defIdx], sub = getShip(def, 'sub');
@@ -1771,24 +2136,28 @@ NV.core.makeRng = () => {
     }
     return cand[Math.floor(C.mulberry(seed)() * cand.length)];
   }
-  function pattern(G, mode, dir, r, c) {
-    const N = G.n; let cells;
-    if (mode === 'air') cells = [-1, 0, 1].flatMap(dr => [-1, 0, 1].map(dc => [r + dr, c + dc]));
+  function pattern(G, mode, dir, r, c, who) {
+    const N = G.n, mod = who != null && G.sides[who] && G.sides[who].mod; let cells;
+    if (mode === 'air') { cells = [-1, 0, 1].flatMap(dr => [-1, 0, 1].map(dc => [r + dr, c + dc])); if (mod && mod.airPlus) cells.push([r - 2, c], [r + 2, c], [r, c - 2], [r, c + 2]); }   // 升級：九宮格上下左右各再延伸一格
     else if (mode === 'nuke') cells = [-2, -1, 0, 1, 2].flatMap(dr => [-2, -1, 0, 1, 2].map(dc => [r + dr, c + dc]));   // 預覽用（多方模式的核彈 5×5）
-    else if (mode === 'hammer') cells = [-2, -1, 0, 1, 2].map(d => dir === 'h' ? [r, c + d] : [r + d, c]);
+    else if (mode === 'hammer') cells = (mod && mod.hammerPlus ? [-3, -2, -1, 0, 1, 2, 3] : [-2, -1, 0, 1, 2]).map(d => dir === 'h' ? [r, c + d] : [r + d, c]);
     else cells = [[r, c]];
     return cells.filter(([a, b]) => a >= 0 && a < N && b >= 0 && b < N);
   }
   /* 回傳 sunk 為艦艇 key 陣列（舊版是顯示名稱；名稱由畫面層依語系取） */
-  function fire(G, side, cells) {
+  function fire(G, side, cells, dmg = 1) {   // dmg：每個命中格扣幾點耐久（普通攻擊 1、必殺技 2、核彈 99）
     const res = { hit: 0, miss: 0, sunk: [], shot: [] };
     for (const [r, c] of cells) {
       const cur = side.map[r][c];
-      if (cur && cur !== 3) continue;          // 3＝受損（耐久 2 的格子被打第一下），還可以再打
+      if (cur && cur !== 3) continue;          // 3＝受損（耐久 2 以上的格子還沒被打穿），還可以再打
       const at = shipAt(side, r, c);
       if (at) {
         res.hit++;
-        if (!at.s.dived && G.cellHp === 2 && !cur) { side.map[r][c] = 3; (res.dmg = res.dmg || []).push([r, c]); res.shot.push([r, c]); continue; }   // 新模式：每格 2 點，第一下只受損
+        const hp = (side.armor && side.armor[at.s.key]) || (side.mod && side.mod.hp[at.s.key]);   // 升級的裝甲（單人戰役玩家方）：每格要打 hp 下；計數放 side.dmg
+        if (!at.s.dived && hp > 1) {
+          const d = side.dmg = side.dmg || {}, k = r * G.n + c; d[k] = (d[k] || 0) + dmg;
+          if (d[k] < hp) { side.map[r][c] = 3; (res.dmg = res.dmg || []).push([r, c]); res.shot.push([r, c]); continue; }
+        } else if (!at.s.dived && G.cellHp === 2 && !cur && dmg < 2) { side.map[r][c] = 3; (res.dmg = res.dmg || []).push([r, c]); res.shot.push([r, c]); continue; }   // 新模式：每格 2 點，第一下只受損
         side.map[r][c] = 2;
         if (at.s.dived) at.s.hits = at.s.size; else at.s.hits++;
         if (at.s.hits === at.s.size) {
@@ -1823,19 +2192,24 @@ NV.core.makeRng = () => {
   /* AI：aiIdx＝出手的一方，foeIdx＝被攻擊的一方 */
   function aiNormal(G, foeIdx) {
     const N = G.n, side = G.sides[foeIdx], { D, anyOpen } = density(G, side), free = [];
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!side.map[r][c]) free.push([r, c]);
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!side.map[r][c] && !fogged(G, foeIdx, r, c)) free.push([r, c]);
+    if (side.mod && side.mod.hp && Object.keys(side.mod.hp).length) {   // 對方有裝甲：受損（3）的格子還沒打穿，優先補打
+      const dm = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (side.map[r][c] === 3 && !fogged(G, foeIdx, r, c)) dm.push([r, c]);
+      if (dm.length && G.rng.next() < 0.8) return dm[G.rng.int(dm.length)];
+    }
     if (!anyOpen && G.rng.next() < 0.35) return free[G.rng.int(free.length)];
     let best = -1, picks = [];
     for (const [r, c] of free) { if (D[r][c] > best) { best = D[r][c]; picks = [[r, c]]; } else if (D[r][c] === best) picks.push([r, c]); }
     return picks[G.rng.int(picks.length)];
   }
-  function aiSkill(G, aiIdx, foeIdx) {
+  /* avail＝這回合電腦可以用的技能（冷卻完畢的）；只在裡面挑 */
+  function aiSkill(G, aiIdx, foeIdx, avail) {
     const N = G.n, E = G.sides[aiIdx], P = G.sides[foeIdx], rnd = () => G.rng.next();
-    if (okShip(E, 'interceptor') && !E.shield && rnd() < 0.5) return { mode: 'shield' };
-    if (okShip(E, 'hunter') && suicideTargets(P).length && rnd() < 0.7) return { mode: 'hunter' };
+    if (avail.includes('shield') && rnd() < 0.5) return { mode: 'shield' };
+    if (avail.includes('hunter') && suicideTargets(P).length && rnd() < 0.7) return { mode: 'hunter' };
     const opts = [];
-    if (okShip(E, 'carrier')) opts.push(['air', 'h']);
-    if (okShip(E, 'battleship')) opts.push(['hammer', 'h'], ['hammer', 'v']);
+    if (avail.includes('air')) opts.push(['air', 'h']);
+    if (avail.includes('hammer')) opts.push(['hammer', 'h'], ['hammer', 'v']);
     if (!opts.length) return null;
     const { D } = density(G, P);
     let best = null;
@@ -1863,7 +2237,7 @@ NV.core.makeRng = () => {
     pick.seed = (rnd() * 2147483647) | 0;
     return pick;
   }
-  NV.core.rules = { bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
+  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
 })();
 
 </script>
@@ -1879,17 +2253,20 @@ NV.core.makeRng = () => {
   function newGame(o) {
     const camp = NV.data.campaigns[o.camp], rules = NV.data.rules;
     const G = {
-      camp: o.camp, cfg: camp, n: camp.n, last: camp.turns, skillTurns: camp.skills.slice(), rules,
+      camp: o.camp, cfg: camp, n: camp.n, last: camp.turns || Infinity, rules,
       fleet: camp.fleet.map(k => ({ key: k, size: NV.data.ships[k].size })),
       seed: o.seed, layoutN: o.layoutN | 0, rng: C.makeRng(), pvp: false,
       me: 0, first: 0, actor: 0,   // me＝本機是 sides 的第幾個；first＝每回合誰先出手；actor＝現在輪到誰
       turn: 1, phase: 'setup', sides: null, mode: null, dir: 'h', radarUsed: false, sonar: null, result: null,
+      event: null, evLast: null,   // 隨機事件（R7.2）
+      up: o.up || null,            // 升級等級 { armor, atk, radar }（R7.3；只有單人戰役，連線與多方會清掉）
     };
     G.rng.seed(C.hashSeed(G.seed, 900));
     const enemy = R.makeSide(G, 'foe');
     G.rng.seed(C.hashSeed(G.seed, G.layoutN));
     const player = R.makeSide(G, 'player');
     G.sides = [player, enemy];
+    if (camp.armor) enemy.armor = R.armorOf(enemy, camp.armor);   // 戰役 6 起：敵方艦艇每格 2 耐久（潛艇除外）
     sideAliases(G);
     return G;
   }
@@ -1898,6 +2275,8 @@ NV.core.makeRng = () => {
     Object.defineProperty(G, 'player', { get() { return this.sides[this.me]; }, set(v) { this.sides[this.me] = v; }, enumerable: false, configurable: true });
     Object.defineProperty(G, 'enemy', { get() { return this.sides[this.multi ? this.target : 1 - this.me]; }, set(v) { this.sides[this.multi ? this.target : 1 - this.me] = v; }, enumerable: false, configurable: true });   // 多方模式：畫面上的「敵方」是目前選的目標
   }
+  /* 設定／清除升級（連線對戰開始時要清掉）；同時重算玩家方的 mod */
+  function setUp(G, up) { G.up = up && up.length ? up : null; G.sides[G.me].mod = R.modOf(G, G.up); if (!G.sides[G.me].mod) delete G.sides[G.me].dmg; }
   function redeploy(G) {
     if (G.phase !== 'setup') return [];
     G.layoutN++; G.rng.seed(C.hashSeed(G.seed, G.layoutN)); G.sides[PLAYER] = R.makeSide(G, 'player');
@@ -1911,36 +2290,32 @@ NV.core.makeRng = () => {
   function startTurn(G) {
     const ev = [];
     G.mode = null; G.actor = G.first;
-    if (G.cfg.radar && !G.pvp && G.turn === G.rules.sonarTurn && !G.radarUsed && !G.sonar && R.okShip(G.sides[FOE], 'sub')) {
+    if (G.cfg.radar && !G.pvp && G.turn === R.sonarT(G) && !G.radarUsed && !G.sonar && R.okShip(G.sides[FOE], 'sub')) {
       const N = G.n, cs = R.getShip(G.sides[FOE], 'sub').cells;
       const rs = cs.map(x => x[0]), cc = cs.map(x => x[1]);
       const lo = m => Math.max(0, Math.max(...m) - 4), hi = (m, n) => Math.min(Math.min(...m), n - 5);
       const r0 = lo(rs) + G.rng.int(hi(rs, N) - lo(rs) + 1), c0 = lo(cc) + G.rng.int(hi(cc, N) - lo(cc) + 1);
       G.sonar = [r0, c0]; ev.push({ t: 'sonar', box: [r0, c0] });
     }
+    ev.push(...R.eventTick(G));   // 隨機事件：倒數／結束／新事件
     ev.push({ t: 'turn', turn: G.turn });
-    if (G.skillTurns.includes(G.turn)) G.phase = 'menu'; else G.phase = 'player';
+    G.phase = 'player';
     return ev;
   }
-  /* 這個回合選單可選的技能（與 dialogs.js 的 openSkillMenu 一致） */
-  function skillOptions(G) {
-    const P = G.sides[G.me], o = [];
-    if (!R.getShip(P, 'carrier').sunk) o.push('air');
-    if (!R.getShip(P, 'battleship').sunk) o.push('hammer');
-    if (R.okShip(P, 'hunter') && R.suicideTargets(G.sides[1 - G.me]).length) o.push('hunter');
-    if (R.okShip(P, 'interceptor')) o.push('shield');
-    return o;
-  }
+  /* 這個回合可用的技能（冷卻完畢、次數沒用完、來源艦還活著）。畫面把它們顯示在上方列。 */
+  function skillOptions(G) { return R.skillOptions(G, G.me, [G.sides[1 - G.me]]); }
+  /* 選技能（player 階段、不花行動）：air／hammer＝改成技能攻擊（再選一次或傳 null 取消）；hunter＝立刻自爆攻擊；shield＝展開攔截網（本回合仍可普通攻擊） */
   function chooseSkill(G, mode) {
-    if (G.phase !== 'menu') return [];
+    if (G.phase !== 'player') return [];
+    if (!mode) { G.mode = null; return []; }
+    if (!skillOptions(G).includes(mode)) return [];
     G.dir = 'h';
-    if (mode === 'hunter') { G.phase = 'player'; return resolveAttack(G, G.me, { mode: 'hunter', dir: 'h', r: 0, c: 0, cells: [] }); }
+    if (mode === 'hunter') return resolveAttack(G, G.me, { mode: 'hunter', dir: 'h', r: 0, c: 0, cells: [] });
     if (mode === 'shield') {
-      if (G.sides[G.me].shield) { G.mode = null; G.phase = 'player'; return []; }
-      G.sides[G.me].shield = true; G.mode = null; G.phase = 'player';
+      G.sides[G.me].shield = true; R.useSkill(G, G.me, 'shield'); G.mode = null;
       return [{ t: 'shield', side: G.me }];
     }
-    G.mode = mode; G.phase = 'player';
+    G.mode = mode;
     return [];
   }
   function useRadar(G) {
@@ -1951,10 +2326,18 @@ NV.core.makeRng = () => {
     return [{ t: 'radar', blocks }];
   }
   /* 玩家點擊敵方格子（驗證與 game.js 的 onTarget 相同） */
+  /* 單人戰役（camp.nuke）的核彈：沿用多方模式規則——自己的第 nukeAt 次行動起、核子潛艇還活著、整場一次、5×5、不管耐久全部炸毀，不會被攔截，也不受濃霧影響 */
+  const nukeReady = (G, who) => { const s = G.sides[who]; return !!(G.cfg.nuke && !G.pvp && !G.multi && !s.nukeUsed && R.okShip(s, 'sub') && R.turnIdx(G, who) >= G.rules.multi.nukeAt); };
+  const nukeCells = (G, r, c) => R.pattern(G, 'nuke', 'h', r, c);
   function attack(G, r, c) {
     if (G.phase !== 'player') return [];
-    const mode = G.mode, dir = G.dir, cells = R.pattern(G, mode, dir, r, c);
-    const fresh = cells.filter(([a, b]) => !G.sides[1 - G.me].map[a][b]);
+    if (G.mode === 'nuke') {
+      if (!nukeReady(G, G.me)) return [{ t: 'refused', why: 'noNuke' }];
+      return resolveAttack(G, G.me, { mode: 'nuke', dir: 'h', r, c, cells: nukeCells(G, r, c) });
+    }
+    const mode = G.mode, dir = G.dir, cells = R.pattern(G, mode, dir, r, c, G.me), di = 1 - G.me;
+    if (!mode && R.fogged(G, di, r, c)) return [{ t: 'refused', why: 'fog' }];
+    const fresh = cells.filter(([a, b]) => (!G.sides[di].map[a][b] || G.sides[di].map[a][b] === 3) && !R.fogged(G, di, a, b));   // 3＝受損格，還能再打
     if (!mode && !fresh.length) return [{ t: 'refused', why: 'attacked' }];
     if (mode && !fresh.length) return [{ t: 'refused', why: 'area' }];
     return resolveAttack(G, G.me, { mode, dir, r, c, cells });
@@ -1964,28 +2347,41 @@ NV.core.makeRng = () => {
     const defIdx = spec.target != null ? spec.target : 1 - who, def = G.sides[defIdx];   // 多方模式由指令指定目標
     G.phase = 'anim';
     const mode = spec.mode, F = spec.roll || null;
+    // 風暴：普通攻擊隨機偏移上／下／左／右一格（偏到場外就留在原格；可以偏到已經打過的格子）。技能不偏移
+    let drift = null;
+    if (!mode && G.event && G.event.kind === 'storm') {
+      const di = F && F.dr != null ? F.dr | 0 : G.rng.int(4), d = [[-1, 0], [1, 0], [0, -1], [0, 1]][di];
+      const r2 = spec.r + d[0], c2 = spec.c + d[1], moved = r2 >= 0 && r2 < N && c2 >= 0 && c2 < N;
+      drift = { di, from: [spec.r, spec.c], moved };
+      if (moved) { spec.r = r2; spec.c = c2; spec.cells = [[r2, c2]]; }
+    }
+    if (mode !== 'hunter' && mode !== 'nuke') spec.cells = spec.cells.filter(([a, b]) => !R.fogged(G, defIdx, a, b));   // 濃霧：霧裡的格子攻擊無效
     let target = null;
     if (mode === 'hunter') {
       const t = R.suicideTargets(def); target = (F && F.tk && t.find(x => x.key === F.tk)) || t[G.rng.int(t.length)];
       const mid = target.cells[Math.floor(target.cells.length / 2)];
       const seen = new Set(), all = [];
       [...target.cells, ...R.pattern(G, 'air', 'h', mid[0], mid[1])].forEach(([a, b]) => { if (!seen.has(a * N + b)) { seen.add(a * N + b); all.push([a, b]); } });
-      spec.r = mid[0]; spec.c = mid[1]; spec.cells = all.filter(([a, b]) => !def.map[a][b] || def.map[a][b] === 3);
+      spec.r = mid[0]; spec.c = mid[1]; spec.cells = all.filter(([a, b]) => (!def.map[a][b] || def.map[a][b] === 3) && !R.fogged(G, defIdx, a, b));
     }
-    const blocked = F && 'b' in F ? !!F.b : R.shieldBlocks(G, defIdx, mode);
+    const blocked = mode === 'nuke' ? false : F && 'b' in F ? !!F.b : R.shieldBlocks(G, defIdx, mode);
     const ds = F && F.ds != null ? F.ds | 0 : (G.rng.next() * 2147483647) | 0;
     const off = F && F.bo ? F.bo : [G.rng.int(2), G.rng.int(2)];
     let blast = null;
     if (blocked && mode === 'hunter') {
       const mid = target.cells[Math.floor(target.cells.length / 2)];
       const r0 = Math.max(0, Math.min(N - 2, mid[0] - off[0])), c0 = Math.max(0, Math.min(N - 2, mid[1] - off[1]));
-      blast = [[r0, c0], [r0, c0 + 1], [r0 + 1, c0], [r0 + 1, c0 + 1]].filter(([a, b]) => !def.map[a][b] || def.map[a][b] === 3);
+      blast = [[r0, c0], [r0, c0 + 1], [r0 + 1, c0], [r0 + 1, c0 + 1]].filter(([a, b]) => (!def.map[a][b] || def.map[a][b] === 3) && !R.fogged(G, defIdx, a, b));
       spec.cells = blast;
     }
     let res = { hit: 0, miss: 0, sunk: [], shot: [] };
-    if (blocked) { if (blast) res = R.fire(G, def, blast); }
-    else res = R.fire(G, def, spec.cells);
-    ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, roll: { tk: target ? target.key : null, b: blocked, bo: off, ds } });
+    // 傷害：普通攻擊 1；必殺技＝同一格打中 2 次；升級「強力攻擊」：普通攻擊約 1/5 機率變成 2 次（只有單人戰役玩家方）
+    const pm = G.sides[who].mod, power = !mode && pm && pm.power ? (F && 'pw' in F ? !!F.pw : G.rng.next() < pm.power) : false, dmg = mode === 'nuke' ? 99 : mode || power ? 2 : 1;
+    if (blocked) { if (blast) res = R.fire(G, def, blast, dmg); }
+    else res = R.fire(G, def, spec.cells, dmg);
+    if (power) res.power = true;
+    ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, drift, roll: { pw: power, tk: target ? target.key : null, b: blocked, bo: off, ds, dr: drift ? drift.di : null } });
+    if (mode === 'nuke') G.sides[who].nukeUsed = true; else if (mode) R.useSkill(G, who, mode);   // 技能用掉一次，進入冷卻；核彈整場一次
     checkDive(G, defIdx, ds, ev);
     if (mode === 'hunter') {
       const own = G.sides[who], k = R.getShip(own, 'hunter');
@@ -2026,8 +2422,15 @@ NV.core.makeRng = () => {
   }
   /* 電腦決定這回合怎麼出手（亂數照舊版順序：先 aiSkill，再 aiNormal）。若選了攔截網，立刻架起來。不執行攻擊。 */
   function enemyPlan(G) {
-    let sk = G.skillTurns.includes(G.turn) ? R.aiSkill(G, FOE, PLAYER) : null, shield = false;
-    if (sk && sk.mode === 'shield') { G.sides[FOE].shield = true; shield = true; sk = null; }
+    if (nukeReady(G, FOE) && G.rng.next() < 0.3) {   // 電腦的核彈：挑「機率密度」總和最高的 5×5（同多方模式）
+      const P = G.sides[PLAYER], N = G.n, v0 = Object.create(G); v0.sides = G.sides.slice(); v0.sides[PLAYER] = { ...P, map: P.map.map(r => r.map(v => v === 3 ? 0 : v)) };
+      const { D } = R.density(v0, v0.sides[PLAYER]); let best = null;
+      for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const s = nukeCells(G, r, c).reduce((t, [a, b]) => t + (P.map[a][b] === 2 || P.map[a][b] === 1 ? 0 : D[a][b]), 0); if (!best || s > best.s) best = { s, r, c }; }
+      return { shield: false, skillMode: 'nuke', spec: { mode: 'nuke', dir: 'h', r: best.r, c: best.c, cells: nukeCells(G, best.r, best.c) } };
+    }
+    const avail = R.skillOptions(G, FOE, [G.sides[PLAYER]]);
+    let sk = avail.length && G.rng.next() < G.rules.aiSkillUse ? R.aiSkill(G, FOE, PLAYER, avail) : null, shield = false;
+    if (sk && sk.mode === 'shield') { G.sides[FOE].shield = true; R.useSkill(G, FOE, 'shield'); shield = true; sk = null; }
     let spec;
     if (sk && sk.mode === 'hunter') spec = { mode: 'hunter', dir: 'h', r: 0, c: 0, cells: [] };
     else if (sk) spec = { mode: sk.mode, dir: sk.dir, r: sk.r, c: sk.c, cells: R.pattern(G, sk.mode, sk.dir, sk.r, sk.c) };
@@ -2064,20 +2467,21 @@ NV.core.makeRng = () => {
     return JSON.stringify({ turn: G.turn, radarUsed: !!G.radarUsed, sonar: G.sonar, player: side(G.sides[G.me]), enemy: side(G.sides[1 - G.me]) });
   }
   /* 連線對戰用：雙方狀態的指紋（固定用 host／guest 順序，兩端必須相同）。含亂數產生器的位置，所以連亂數用了幾次都對得上。 */
+  const skStr = d => Object.keys(d.sk || {}).map(k => d.sk[k].n + '.' + d.sk[k].at).join(',');
   function hash(G) {
-    const side = d => d.map.map(r => r.join('')).join('/') + '|' + (d.shield ? 1 : 0) + '|' + (d.ghost || []).join(',') + '|' + d.ships.map(s => s.key + ':' + s.cells.map(x => x.join(',')).join(';') + ':' + s.hits + (s.sunk ? 'S' : '') + (s.dived ? 'D' : '')).sort().join('&');
-    const s = [G.turn, G.first, G.actor, G.rng.a, G.rng.count, side(G.sides[0]), side(G.sides[1])].join('#');
+    const side = d => d.map.map(r => r.join('')).join('/') + '|' + (d.shield ? 1 : 0) + '|' + skStr(d) + '|' + (d.ghost || []).join(',') + '|' + d.ships.map(s => s.key + ':' + s.cells.map(x => x.join(',')).join(';') + ':' + s.hits + (s.sunk ? 'S' : '') + (s.dived ? 'D' : '')).sort().join('&');
+    const s = [G.turn, G.first, G.actor, G.rng.a, G.rng.count, R.evStr(G), G.evLast, side(G.sides[0]), side(G.sides[1])].join('#');
     let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(16);
   }
   /* 重新同步：把一方的模型（雙方艦隊、回合、輪到誰、亂數位置）完整複製給另一方 */
-  const serialize = G => JSON.stringify({ turn: G.turn, first: G.first, actor: G.actor, rng: { a: G.rng.a, count: G.rng.count }, sides: G.sides });
+  const serialize = G => JSON.stringify({ turn: G.turn, first: G.first, actor: G.actor, rng: { a: G.rng.a, count: G.rng.count }, event: G.event, evLast: G.evLast, sides: G.sides });
   function adopt(G, json) {
     const d = JSON.parse(json);
-    G.turn = d.turn; G.first = d.first; G.actor = d.actor; G.rng.a = d.rng.a; G.rng.count = d.rng.count;
+    G.turn = d.turn; G.first = d.first; G.actor = d.actor; G.rng.a = d.rng.a; G.rng.count = d.rng.count; G.event = d.event || null; G.evLast = d.evLast || null;
     d.sides.forEach((sd, i) => { const keep = {}; G.sides[i].ships.forEach(s => { keep[s.key] = s.name; }); sd.ships.forEach(s => { s.name = keep[s.key]; }); G.sides[i] = sd; });
   }
-  C.game = { hash, serialize, adopt, bonus, checkDive, PLAYER, FOE, newGame, redeploy, sideAliases, startBattle, startTurn, skillOptions, chooseSkill, useRadar, attack, resolveAttack, enemyPlan, enemyTurn, settle, snapshot };
+  C.game = { nukeReady, setUp, skStr, hash, serialize, adopt, bonus, checkDive, PLAYER, FOE, newGame, redeploy, sideAliases, startBattle, startTurn, skillOptions, chooseSkill, useRadar, attack, resolveAttack, enemyPlan, enemyTurn, settle, snapshot };
 })();
 
 </script>
@@ -2088,7 +2492,7 @@ NV.core.makeRng = () => {
    · 每格耐久 2（G.cellHp）：第一下變色（map 值 3＝受損），第二下才算命中。舊 1v1 戰役仍是耐久 1。
    · 沒有回合上限：全隊艦艇被打光的陣營淘汰；只剩一隊還有人活著就獲勝。行動數超過上限則比存活艦艇。
    · 出手順序是「隊伍交錯」：2v2 → A1, B1, A2, B2, …；淘汰者自動跳過。
-   · 每個陣營在自己的第 5、10、15… 次行動可以發動必殺技／攔截網（rules.multi.skillEvery）。
+   · 必殺技／攔截網用冷卻制（data/skills.js 的 first／cd／max；回合＝該陣營自己的第幾次行動）。
    · 一次性核彈：自己的第 25 次行動起、核子潛艇還活著、整場只能用一次；可選任一敵人、5×5 範圍、不會被攔截。
    · 最後一擊：盟友被淘汰的當下，每位還活著的盟友立刻對「隨機一個敵人」發動一次遠距攻擊（隨機 5 格直線，打不出 5 格就 4 格）。
    · 敗者福利（連戰時用）：上一局輸的陣營在下一局開打前，對勝方各打一次隨機 5 格直線（bonusStrike）。
@@ -2108,11 +2512,11 @@ NV.core.makeRng = () => {
   M.newGame = function (o) {
     const camp = NV.data.campaigns[o.camp], rules = NV.data.rules, teams = o.teams || [0, 1];
     const G = {
-      camp: o.camp, cfg: camp, n: camp.n, rules, multi: true, cellHp: rules.multi.cellHp,
+      up: null, camp: o.camp, cfg: camp, n: camp.n, rules, multi: true, cellHp: rules.multi.cellHp,
       fleet: camp.fleet.map(k => ({ key: k, size: NV.data.ships[k].size })),
       seed: o.seed, rng: C.makeRng(), pvp: false, me: o.me | 0, first: 0, layoutN: 0,
       teams: teams.slice(), kinds: o.kinds || teams.map((_, i) => i === 0 ? 'human' : 'ai'),
-      order: interleave(teams), turn: 1, actions: 0, phase: 'play', mode: null, dir: 'h', result: null, sides: [],
+      order: interleave(teams), turn: 1, actions: 0, event: null, evLast: null, phase: 'play', mode: null, dir: 'h', result: null, sides: [],
     };
     teams.forEach((t, i) => G.sides.push(initSide(G, i, 900 + i)));
     G.rng.seed(C.hashSeed(G.seed, 7777));
@@ -2136,21 +2540,11 @@ NV.core.makeRng = () => {
   M.start = G => { if (G.phase !== 'setup') return []; G.rng.seed(C.hashSeed(G.seed, 7777)); G.phase = 'play'; return [{ t: 'next', actor: G.actor, turn: G.turn }]; };
   M.alive = G => G.sides.map((s, i) => i).filter(i => !G.sides[i].eliminated);
   M.enemiesOf = (G, who) => M.alive(G).filter(i => G.sides[i].team !== G.sides[who].team);
-  /* 這一次行動可不可以用必殺技／攔截網 */
-  M.isSkillAction = (G, who) => (G.sides[who].acts + 1) % G.rules.multi.skillEvery === 0;
-  M.skillOptions = (G, who) => {
-    if (!M.isSkillAction(G, who)) return [];
-    const me = G.sides[who], o = [];
-    if (R.okShip(me, 'carrier')) o.push('air');
-    if (R.okShip(me, 'battleship')) o.push('hammer');
-    if (R.okShip(me, 'hunter') && M.enemiesOf(G, who).some(e => R.suicideTargets(G.sides[e]).length)) o.push('hunter');
-    if (R.okShip(me, 'interceptor') && !me.shield) o.push('shield');
-    return o;
-  };
+  /* 這一次行動可以用的必殺技／攔截網（冷卻完畢、次數沒用完、來源艦還活著；獵殺要至少一位敵人有可自爆攻擊的目標） */
+  M.skillOptions = (G, who) => R.skillOptions(G, who, M.enemiesOf(G, who).map(i => G.sides[i]));
   M.deployShield = (G, who) => {
-    const me = G.sides[who];
-    if (G.result || G.actor !== who || !M.isSkillAction(G, who) || !R.okShip(me, 'interceptor') || me.shield) return [];
-    me.shield = true; return [{ t: 'shield', side: who }];
+    if (G.result || G.actor !== who || !M.skillOptions(G, who).includes('shield')) return [];
+    G.sides[who].shield = true; R.useSkill(G, who, 'shield'); return [{ t: 'shield', side: who }];
   };
   /* 命令檢查：回傳 null＝合法，否則是原因代碼 */
   M.validate = (G, who, cmd) => {
@@ -2164,7 +2558,8 @@ NV.core.makeRng = () => {
     if (mode === 'hunter') return R.suicideTargets(def).length ? null : 'noTarget';
     const cells = R.pattern(G, mode, cmd.dir || 'h', cmd.r, cmd.c);
     if (!cells.length || (cmd.r | 0) !== cmd.r || (cmd.c | 0) !== cmd.c) return 'badCell';
-    return cells.some(([a, b]) => fresh(def.map[a][b])) ? null : 'attacked';
+    if (cells.some(([a, b]) => fresh(def.map[a][b]) && !R.fogged(G, cmd.target, a, b))) return null;
+    return cells.some(([a, b]) => fresh(def.map[a][b])) ? 'fog' : 'attacked';
   };
   /* 一次性核彈：自己的第 25 次行動起、核子潛艇還活著、還沒用過 */
   M.nukeReady = (G, who) => { const s = G.sides[who]; return !s.eliminated && !s.nukeUsed && s.acts + 1 >= G.rules.multi.nukeAt && R.okShip(s, 'sub'); };
@@ -2176,7 +2571,7 @@ NV.core.makeRng = () => {
       const def = G.sides[cmd.target], cells = nukeCells(G, cmd.r, cmd.c);
       G.sides[who].nukeUsed = true; def.lastAttacker = who; G.sides[cmd.target].lastAttacker = who;
       const keep = G.cellHp; G.cellHp = 1;            // 核爆不看耐久：範圍內的艦艇格全部直接炸毀
-      const res = R.fire(G, def, cells); G.cellHp = keep;
+      const res = R.fire(G, def, cells, 99); G.cellHp = keep;
       const ev = [{ t: 'nuke', who, def: cmd.target, r: cmd.r, c: cmd.c, cells, res }];
       C.game.checkDive(G, cmd.target, (G.rng.next() * 2147483647) | 0, ev);
       return ev.concat(M.after(G, who));
@@ -2215,14 +2610,14 @@ NV.core.makeRng = () => {
       return ev.concat(finish(G, { winTeam: tie ? null : sc[0][0], code: 'actionCap', scores: sc }));
     }
     // 下一位（跳過淘汰者）；繞回順序起點就是新的一輪
-    let pos = G.pos;
+    let pos = G.pos; const evTick = [];
     for (let k = 0; k < G.order.length; k++) {
       pos = (pos + 1) % G.order.length;
-      if (pos === 0) G.turn++;
+      if (pos === 0) { G.turn++; evTick.push(...R.eventTick(G)); }   // 新的一輪：事件倒數／結束／新事件
       if (!G.sides[G.order[pos]].eliminated) break;
     }
     G.pos = pos; G.actor = G.order[pos]; G.mode = null; G.phase = 'play';
-    ev.push({ t: 'next', actor: G.actor, turn: G.turn });
+    ev.push(...evTick, { t: 'next', actor: G.actor, turn: G.turn });
     return ev;
   };
   /* 最後一擊：from 淘汰後，盟友 who 對隨機一個敵人發動一次遠距攻擊（隨機 5 格直線、都還沒點過；沒有就 4 格） */
@@ -2266,8 +2661,9 @@ NV.core.makeRng = () => {
     }
     // 讓舊的 AI 函式看到「受損格＝還沒打」的盤面
     const view = Object.create(G); view.sides = G.sides.slice(); view.sides[tgt] = { ...def, map: def.map.map(r => r.map(v => v === 3 ? 0 : v)) };
-    if (M.isSkillAction(G, who)) {
-      const sk = R.aiSkill(view, who, tgt);
+    const avail = M.skillOptions(G, who);
+    if (avail.length && G.rng.next() < G.rules.aiSkillUse) {
+      const sk = R.aiSkill(view, who, tgt, avail);
       if (sk && sk.mode === 'shield') return { shield: true, ...M.aiPlan2(G, who, view, tgt) };
       if (sk && sk.mode === 'hunter') return { target: tgt, mode: 'hunter' };
       if (sk) return { target: tgt, mode: sk.mode, dir: sk.dir, r: sk.r, c: sk.c };
@@ -2276,7 +2672,7 @@ NV.core.makeRng = () => {
   };
   M.aiPlan2 = (G, who, view, tgt) => {
     const def = G.sides[tgt], dmg = [];
-    for (let r = 0; r < G.n; r++) for (let c = 0; c < G.n; c++) if (def.map[r][c] === 3 && R.shipAt(def, r, c) && !R.shipAt(def, r, c).s.sunk) dmg.push([r, c]);
+    for (let r = 0; r < G.n; r++) for (let c = 0; c < G.n; c++) if (def.map[r][c] === 3 && R.shipAt(def, r, c) && !R.shipAt(def, r, c).s.sunk && !R.fogged(G, tgt, r, c)) dmg.push([r, c]);
     if (dmg.length && G.rng.next() < 0.7) { const [r, c] = dmg[G.rng.int(dmg.length)]; return { target: tgt, r, c }; }
     const [r, c] = R.aiNormal(view, tgt);
     return { target: tgt, r, c };
@@ -2285,11 +2681,15 @@ NV.core.makeRng = () => {
   M.aiAct = (G, who) => {
     const p = M.aiPlan(G, who), ev = [];
     if (p.shield) { ev.push(...M.deployShield(G, who)); delete p.shield; }
+    if (!p.nuke && M.validate(G, who, p) === 'fog') {   // 技能範圍全在霧裡：改打普通攻擊
+      const def = G.sides[p.target], view = Object.create(G); view.sides = G.sides.slice(); view.sides[p.target] = { ...def, map: def.map.map(r => r.map(v => v === 3 ? 0 : v)) };
+      Object.assign(p, M.aiPlan2(G, who, view, p.target)); delete p.mode; delete p.dir;
+    }
     return ev.concat(M.act(G, who, p));
   };
   M.hash = G => {
-    const side = d => d.map.map(r => r.join('')).join('/') + '|' + (d.shield ? 1 : 0) + '|' + (d.eliminated ? 1 : 0) + '|' + (d.ghost || []).join(',') + '|' + d.ships.map(s => s.key + ':' + s.cells.map(x => x.join(',')).join(';') + ':' + s.hits + (s.sunk ? 'S' : '') + (s.dived ? 'D' : '')).sort().join('&');
-    const s = [G.turn, G.actor, G.actions, G.sides.map(s => (s.nukeUsed ? 1 : 0) + ':' + s.acts).join(), G.rng.a, G.rng.count, ...G.sides.map(side)].join('#');
+    const side = d => d.map.map(r => r.join('')).join('/') + '|' + (d.shield ? 1 : 0) + '|' + C.game.skStr(d) + '|' + (d.eliminated ? 1 : 0) + '|' + (d.ghost || []).join(',') + '|' + d.ships.map(s => s.key + ':' + s.cells.map(x => x.join(',')).join(';') + ':' + s.hits + (s.sunk ? 'S' : '') + (s.dived ? 'D' : '')).sort().join('&');
+    const s = [G.turn, G.actor, G.actions, G.sides.map(s => (s.nukeUsed ? 1 : 0) + ':' + s.acts).join(), G.rng.a, G.rng.count, R.evStr(G), G.evLast, ...G.sides.map(side)].join('#');
     let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(16);
   };
@@ -2603,6 +3003,14 @@ const CV = (() => {
         c.fillStyle = sg; c.fillRect(x, y, w, h);
         flameCell(c, x, y, w, h, calm() ? 0 : t, (r * 7 + q * 3) % 6.28, cl.contains('wreck'));
         if (!calm()) burning = true;
+      }
+      if (cl.contains('fog')) {   // 濃霧：灰白半透明＋幾團霧氣（我方棋盤較淡，自己的艦艇仍看得到）
+        c.fillStyle = st && !st.isEnemy ? 'rgba(200,214,228,.42)' : 'rgba(200,214,228,.66)'; c.fillRect(x, y, w, h);
+        for (let k = 0; k < 3; k++) {
+          const px = x + w * (0.2 + ((r * 5 + q * 3 + k * 4) % 7) / 10), py = y + h * (0.25 + ((r * 3 + q * 7 + k * 2) % 6) / 9), pr = w * (0.38 + k * 0.08);
+          const fg = c.createRadialGradient(px, py, 0, px, py, pr); fg.addColorStop(0, 'rgba(255,255,255,.55)'); fg.addColorStop(1, 'rgba(255,255,255,0)');
+          c.fillStyle = fg; c.fillRect(x, y, w, h);
+        }
       }
       if (cl.contains('sn')) { c.lineWidth = 2; c.strokeStyle = 'rgba(255,170,60,.85)'; c.strokeRect(x + 1, y + 1, w - 2, h - 2); }
       if (cl.contains('preview')) {
@@ -3172,7 +3580,7 @@ const getShip = (side, key) => R.getShip(side, key);
 const okShip = (side, key) => R.okShip(side, key);
 const suicideTargets = side => R.suicideTargets(side);
 const shipAt = (side, r, c) => R.shipAt(side, r, c);
-const pattern = (mode, dir, r, c) => R.pattern(S, mode, dir, r, c);
+const pattern = (mode, dir, r, c) => R.pattern(S, mode, dir, r, c, S.pvp || S.multi ? null : S.me);
 const radarBlocks = side => R.radarBlocks(S, side);
 const playerShieldRate = () => R.playerShieldRate(S);
 const shieldBlocks = (def, mode) => R.shieldBlocks(S, S.sides.indexOf(def), mode);
@@ -3460,17 +3868,17 @@ const NUKE_BOOM_AT = 7.1;   // 影片 = 發射段（約 6.05 秒）+ 導彈擊�
    ========================================================= */
 function setupBoards() {
   setTimeout(apply3D, 0);
-  ['enemyBoard', 'playerBoard'].forEach(id => { $(id).style.gridTemplateColumns = `var(--axis,22px) repeat(${N},1fr)`; });
+  ['enemyBoard', 'playerBoard'].forEach(id => { $(id).style.gridTemplateColumns = `var(--axis,22px) repeat(${N},minmax(0,1fr))`; });
   buildBoard('enemyBoard', true); buildBoard('playerBoard', false);
-  const tr = $('track'); tr.innerHTML = ''; tr.style.gridTemplateColumns = `repeat(${LAST},1fr)`;
-  $('turnOf').textContent = '/ ' + LAST;
+  const tr = $('track'); tr.innerHTML = ''; tr.hidden = !isFinite(LAST); if (isFinite(LAST)) tr.style.gridTemplateColumns = `repeat(${LAST},1fr)`;
+  $('turnOf').textContent = '/ ' + (isFinite(LAST) ? LAST : '∞');
   refreshBrand();
   $('lgSkill').textContent = NV.t('game.002', { p0: SKILL_TURNS.join(NV.t('game.001')) });
-  $('lgFinal').textContent = NV.t('game.003', { p0: LAST });
+  $('lgFinal').textContent = isFinite(LAST) ? NV.t('game.003', { p0: LAST }) : ''; $('lgFinal').parentNode.hidden = !isFinite(LAST);
 }
 function refreshBrand() {
   if (S && S.multi) { $('brandSub').textContent = NV.t('multi.016', { p0: multiMode(S.mkey).n(), p1: N }); return; }
-  $('brandSub').textContent = NV.t('game.004', { p0: CAMP + 1, p1: CAMPS.length, p2: N, p3: N, p4: FLEET.length, p5: LAST }) + (S && S.pvp ? pvpScoreText() : '');
+  $('brandSub').textContent = (isFinite(LAST) ? NV.t('game.004', { p0: CAMP + 1, p1: CAMPS.length, p2: N, p3: N, p4: FLEET.length, p5: LAST }) : NV.t('game.059', { p0: CAMP + 1, p1: CAMPS.length, p2: N, p3: N, p4: FLEET.length })) + (S && S.pvp ? pvpScoreText() : '');
 }
 /* 種子：同一個種子 ＝ 同一艘敵艦隊配置；「-k」代表你按了 k 次重新配置。網址 ?seed=123456 或 ?seed=123456-2 可重玩。 */
 function parseSeed(str) { const m = /^(\d{1,10})(?:-(\d{1,3}))?$/.exec(String(str || '').trim()); return m ? { seed: +m[1], k: +(m[2] || 0) } : null; }
@@ -3484,27 +3892,35 @@ function newGame(camp, seedStr) {
   let sd = parseSeed(seedStr || NV.urlSeed); NV.urlSeed = null;   // 網址的種子只用在載入後的第一局
   if (!sd) sd = { seed: newSeed(), k: 0 };
   /* S 就是規則核心的 G（回合、階段、雙方艦隊、亂數…都在裡面），畫面只多加 log、animOwner 等顯示用欄位 */
-  S = CG.newGame({ camp, seed: sd.seed, layoutN: sd.k });
+  S = CG.newGame({ camp, seed: sd.seed, layoutN: sd.k, up: upIds() });
+  upReach(camp);
   nameShips(S);
   S.log = []; S.animOwner = null; S.pendSonar = null; S.pendSettle = null;
   previewAt = null;
   closeModal();
   if (A.sad) sadMode(false);
   setupBoards();
-  addLog('sys', NV.t('game.005', { p0: camp + 1, p1: CAMPS[camp].title, p2: N, p3: N, p4: LAST, p5: SKILL_TURNS.join(NV.t('game.001')) }));
+  addLog('sys', (isFinite(LAST) ? NV.t('game.005', { p0: camp + 1, p1: CAMPS[camp].title, p2: N, p3: N, p4: LAST, p5: SKILL_TURNS.join(NV.t('game.001')) }) : NV.t('game.060', { p0: camp + 1, p1: CAMPS[camp].title, p2: N, p3: N, p4: SKILL_TURNS.join(NV.t('game.001')) })));
   if (camp === 1) addLog('sys', NV.t('game.006'));
   if (camp === 2) addLog('sys', NV.t('game.007'));
-  if (CAMPS[camp].radar && !S.pvp) addLog('sys', NV.t('game.008'));
+  if (CAMPS[camp].radar && !S.pvp) addLog('sys', NV.t('game.008', { p0: NV.core.rules.sonarT(S), p1: NV.core.rules.radarN(S) }));
+  if (CAMPS[camp].events && !S.pvp) addLog('sys', NV.t('event.021', { p0: NV.data.events.start }));
   addLog('sys', NV.t('game.009'));
-  addLog('sys', NV.t('game.058', { p0: S.seed + (S.layoutN ? '-' + S.layoutN : '') }));
+  seedLog();
   render();
+}
+/* 本局種子只留最後一條（每次重新佈署會換掉舊的，訊息區才不會被洗版） */
+function seedLog() {
+  S.log = S.log.filter(e => !e.seed);
+  addLog('sys', NV.t('game.058', { p0: S.seed + (S.layoutN ? '-' + S.layoutN : '') }));
+  S.log[0].seed = true;
 }
 function redeploy() {
   if (S.phase !== 'setup' || (S.pvp && S.pvp.ready)) return;
   if (S.multi) NV.core.multi.redeploy(S); else CG.redeploy(S);
   nameShips(S);
   resetShipLayers();
-  addLog('sys', NV.t('game.058', { p0: S.seed + '-' + S.layoutN }));
+  seedLog();
   render();
 }
 function startBattle() {
@@ -3528,26 +3944,48 @@ function startBattle() {
 function takeTurnEvents(ev) {
   const so = ev.find(e => e.t === 'sonar');
   if (so) { S.pendSonar = so.box; S.sonar = null; }
+  const evs = ev.filter(e => e.t === 'eventStart' || e.t === 'eventEnd');
+  if (evs.length) S.pendEv = (S.pendEv || []).concat(evs);   // 隨機事件：等下一回合開始時再公布
+}
+/* 隨機事件公布（單機／連線在回合開頭；多方在事件播放時）：寫紀錄、跳提示、響一聲 */
+const evSide = i => S.multi ? mName(i) : (i === S.me ? NV.t('event.013') : NV.t('event.014'));
+function announceEvent(e) {
+  const d = NV.data.events.kinds[e.kind], name = NV.t(d.name);
+  if (e.t === 'eventEnd') { const m = NV.t('event.011', { p0: name }); addLog('sys', m); toast(m, 'info'); return; }
+  if (e.kind === 'supply') {
+    e.res.forEach(x => addLog('sys', x.skill ? NV.t('event.009', { p0: evSide(x.side), p1: SKILLS[x.skill].name }) : NV.t('event.010', { p0: evSide(x.side) })));
+    toast('📦 ' + name, 'info'); SFX.chime();
+    return;
+  }
+  const m = e.kind === 'fog' ? NV.t('event.007', { p0: e.dur }) : NV.t('event.008', { p0: e.dur });
+  addLog('sys', m); toast(m, 'info'); SFX.ping();
+}
+/* 風暴偏移的紀錄 */
+function driftLog(A) {
+  if (!A.drift) return;
+  addLog('sys', A.drift.moved ? NV.t('event.015', { p0: coord(A.drift.from[0], A.drift.from[1]), p1: coord(A.r, A.c) }) : NV.t('event.016', { p0: coord(A.r, A.c) }));
 }
 function startTurn() {
   S.mode = null; previewAt = null;
   if (S.pendSonar) {
     const [r0, c0] = S.sonar = S.pendSonar; S.pendSonar = null;
-    addLog('sys', NV.t('game.012', { p0: SONAR_TURN, p1: coord(r0, c0) }));
+    addLog('sys', NV.t('game.012', { p0: NV.core.rules.sonarT(S), p1: coord(r0, c0) }));
     toast(NV.t('game.013'), 'info'); SFX.ping();
   }
-  if (SKILL_TURNS.includes(S.turn)) { S.phase = 'menu'; render(); openSkillMenu(); SFX.chime(); }
-  else { S.phase = 'player'; render(); }
+  if (S.pendEv) { const q = S.pendEv; S.pendEv = null; q.forEach(announceEvent); }
+  S.phase = 'player'; render();
+  const key = CG.skillOptions(S).join();   // 有新技能可用時提示一聲
+  if (key && key !== S.skKey) SFX.chime();
+  S.skKey = key;
+  if (!S.nukeTip && !S.pvp && !S.multi && CG.nukeReady(S, S.me)) { S.nukeTip = true; toast(NV.t('multi.052'), 'info'); }   // 核彈可用了（戰役 5 起）
 }
+/* 上方列的技能按鈕：air／hammer＝切換成技能攻擊（再按一次取消）；hunter＝先選取、再按「確認發動」；shield＝立刻展開（不花行動） */
 function chooseSkill(mode) {
-  closeModal();
-  S.dir = 'h';
-  if (mode === 'hunter') {
-    S.phase = 'player';
-    addLog('sys', NV.t('game.014', { p0: S.turn }));
-    return resolveAttack('me', { mode: 'hunter', dir: 'h', r: 0, c: 0, cells: [] });
-  }
-  S.phase = 'menu';   // 核心只在選單階段接受選技能
+  if (S.phase !== 'player' || S.multi) return;
+  previewAt = null; S.dir = 'h';
+  if (!mode || mode === S.mode) { S.mode = null; return render(); }
+  if (!CG.skillOptions(S).includes(mode)) return;
+  if (mode === 'hunter') { S.mode = 'hunter'; return render(); }
   const ev = CG.chooseSkill(S, mode);
   if (mode === 'shield') {
     if (ev.length) {
@@ -3557,8 +3995,14 @@ function chooseSkill(mode) {
     }
     return render();
   }
-  addLog('sys', mode ? NV.t('game.017', { p0: S.turn, p1: SKILLS[mode].name }) : NV.t('game.018', { p0: S.turn }));
+  addLog('sys', NV.t('game.017', { p0: S.turn, p1: SKILLS[mode].name }));
   render();
+}
+function fireHunter() {
+  if (S.phase !== 'player' || S.mode !== 'hunter') return;
+  S.mode = null;
+  addLog('sys', NV.t('game.014', { p0: S.turn }));
+  return resolveAttack('me', { mode: 'hunter', dir: 'h', r: 0, c: 0, cells: [] });
 }
 
 function useRadar() {
@@ -3588,9 +4032,15 @@ function useRadar() {
 async function onTarget(r, c) {
   if (S.phase !== 'player') return;
   if (S.multi) return mTarget(r, c);
+  if (S.mode === 'hunter') { toast(NV.t('skill.005'), 'info'); return; }
   const mode = S.mode, dir = S.dir;
-  const cells = pattern(mode, dir, r, c);
-  const fresh = cells.filter(([a, b]) => !S.enemy.map[a][b]);
+  const cells = pattern(mode, dir, r, c), ei = 1 - S.me;
+  if (!mode && NV.core.rules.fogged(S, ei, r, c)) { toast(NV.t('event.017'), 'info'); return; }
+  if (mode === 'nuke') {   // 核彈：5×5，不看已打過、不受霧影響；觸控要先點一次預覽
+    if (lastPointer === 'touch' && (!previewAt || previewAt[0] !== r || previewAt[1] !== c)) { setPreview(r, c); return; }
+    return resolveAttack('me', { mode, dir, r, c, cells });
+  }
+  const fresh = cells.filter(([a, b]) => (!S.enemy.map[a][b] || S.enemy.map[a][b] === 3) && !NV.core.rules.fogged(S, ei, a, b));   // 3＝敵艦受損格，還能再打
   if (!mode && !fresh.length) { toast(NV.t('game.023'), 'info'); return; }
   if (mode && lastPointer === 'touch' && (!previewAt || previewAt[0] !== r || previewAt[1] !== c)) { setPreview(r, c); return; }
   if (mode && !fresh.length) { toast(NV.t('game.024'), 'info'); return; }
@@ -3601,6 +4051,7 @@ function labelOf(spec) {
   const m = spec.mode;
   if (!m) return NV.t('game.025', { p0: coord(spec.r, spec.c) });
   if (m === 'hunter') return NV.t('game.026');
+  if (m === 'nuke') return NV.t('game.061', { p0: coord(spec.r, spec.c) });
   return NV.t('game.029', { p0: SKILLS[m].name, p1: coord(spec.r, spec.c), p2: m === 'hammer' ? (spec.dir === 'h' ? NV.t('game.027') : NV.t('game.028')) : '' });
 }
 const settleReason = o => ({ bothWiped: () => NV.t('game.040'), foeWiped: () => NV.t('game.041'), meWiped: () => NV.t('game.042'),
@@ -3627,11 +4078,12 @@ async function resolveAttack(who, spec) {
   takeTurnEvents(ev);
   S.phase = 'anim';                      // 核心把階段推進到下一步了，畫面先維持 anim，播完再自己換
   const A = ev.find(e => e.t === 'attack'), mode = A.mode;
+  driftLog(A);
   const target = A.target ? getShip(def, A.target) : null;
   const mid = target && target.cells[Math.floor(target.cells.length / 2)];
   const blocked = A.blocked, blast = A.blast;
   try {
-    await animateAttack(boardId, mode, A.dir, A.r, A.c, A.cells, { blocked, blast, target, mid });
+    if (mode === 'nuke') await nukeScene([me ? 'me' : 'foe']); else await animateAttack(boardId, mode, A.dir, A.r, A.c, A.cells, { blocked, blast, target, mid });
   } catch (e) { console.error('animateAttack failed', e); }   // 特效失敗不可讓 phase 永遠停在 anim
   if (S !== tok || S.phase !== 'anim') return;
   const res = { ...A.res, sunk: A.res.sunk.map(k => SHIPS[k].name) };
@@ -3710,12 +4162,13 @@ function settle() {
   if (!ev) { const ph = S.phase, rs = S.result; ev = CG.settle(S); S.phase = ph; S.result = rs; }   // 直接呼叫（測試／續玩）時才現算
   const over = ev.find(e => e.t === 'over'), st = ev.find(e => e.t === 'settle'), reason = settleReason(over);
   S.result = null;
-  addLog('sys', NV.t('game.057', { p0: LAST }));
+  if (isFinite(LAST)) addLog('sys', NV.t('game.057', { p0: LAST }));
   if (st.launchers.length) nukeScene(st.launchers).then(() => { if (S.phase === 'settle') finish(over.outcome, reason); });
   else finish(over.outcome, reason);
 }
 function finish(outcome, reason) {
   if (!S.pvp && outcome === 'win' && S.camp < CAMPS.length - 1 && S.camp + 1 > UNL) { UNL = S.camp + 1; saveUnl(); }
+  S.upGain = !S.pvp && !S.multi && outcome === 'win' ? upAward(S.camp, S.turn, LAST, S.player.ships.every(s => !s.sunk)) : null;   // R7.3：獲勝得升級點數
   S.phase = 'over';
   S.result = { outcome, reason };
   if (S.pvp) pvpScore(outcome);
@@ -3798,7 +4251,7 @@ function paintBoard(id, side, isEnemy) {
   if (isEnemy && S.phase === 'player' && S.mode && previewAt) {
     pattern(S.mode, S.dir, previewAt[0], previewAt[1]).forEach(([a, b]) => prev.set(a * N + b, a === previewAt[0] && b === previewAt[1]));
   }
-  const rd = new Map();
+  const di = S.sides.indexOf(side), rd = new Map();
   if (isEnemy) (side.radar || []).forEach(([a, b, h]) => rd.set(a * N + b, h));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const b = el._cells[r][c], cls = ['cell'];
@@ -3807,12 +4260,14 @@ function paintBoard(id, side, isEnemy) {
     if (v === 1) cls.push('miss');
     if (v === 3) cls.push('dmg');
     if (v === 2) { cls.push('hit'); if (at && at.s.sunk) cls.push('wreck'); }
-    if (prev.has(r * N + c)) { cls.push('preview'); if (prev.get(r * N + c)) cls.push('center'); if (v) cls.push('spent'); }
+    if (prev.has(r * N + c)) { cls.push('preview'); if (prev.get(r * N + c)) cls.push('center'); if (v && v !== 3) cls.push('spent'); }
     if (rd.has(r * N + c) && !v) cls.push(rd.get(r * N + c) ? 'rd-ship' : 'rd-empty');
+    if (NV.core.rules.fogged(S, di, r, c)) cls.push('fog');
     if (isEnemy && S.sonar && r >= S.sonar[0] && r < S.sonar[0] + 5 && c >= S.sonar[1] && c < S.sonar[1] + 5) cls.push('sn');
     b.className = cls.join(' ');
     let state = v === 3 ? NV.t('multi.045') : v === 1 ? NV.t('render.001') : v === 2 ? (at && at.s.sunk ? NV.t('render.002') : NV.t('render.003')) : '';
     if (at && !isEnemy) state = NV.t('render.004', { p0: at.s.name }) + state;
+    if (cls.includes('fog')) state += NV.t('event.018');
     b.setAttribute('aria-label', coord(r, c) + state);
   }
   if (isEnemy) { el.classList.toggle('armed', S.phase === 'player'); }
@@ -3843,10 +4298,14 @@ function flash(id, cells, side, big) {
 function render() {
   $('turnNum').textContent = String(S.turn).padStart(2, '0');
   document.body.classList.toggle('multi', !!S.multi);
-  $('turnOf').textContent = S.multi ? NV.t('multi.044', { p0: S.sides[S.me].acts }) : '/ ' + LAST;
+  const small = !S.multi && S.phase !== 'setup';   // R7.4：開戰後敵方海域放大、我方海域縮小（點我方海域可放大查看）
+  document.body.classList.toggle('pvsmall', small);
+  if (!small) setPZoom(false);
+  renderEventBadge();
+  $('turnOf').textContent = S.multi ? NV.t('multi.044', { p0: S.sides[S.me].acts }) : '/ ' + (isFinite(LAST) ? LAST : '∞');
   const tr = $('track');
   if (S.multi) { /* 多方模式沒有回合進度條 */ } else {
-  if (!tr.children.length) for (let i = 1; i <= LAST; i++) tr.appendChild(Object.assign(document.createElement('div'), { className: 'tick', textContent: i }));
+  if (!tr.children.length && isFinite(LAST)) for (let i = 1; i <= LAST; i++) tr.appendChild(Object.assign(document.createElement('div'), { className: 'tick', textContent: i }));
   [...tr.children].forEach((t, i) => {
     const n = i + 1, cls = ['tick'];
     if (SKILL_TURNS.includes(n)) cls.push('skill');
@@ -3881,16 +4340,23 @@ function render() {
   } else if (S.multi) {
     mStatus(msg, btn, pill);
   } else if (S.phase === 'player') {
-    if (S.mode) {
+    if (S.mode === 'hunter') {
+      msg.innerHTML = NV.t('skill.003'); pill(SKILLS.hunter.name); btn(NV.t('skill.004'), fireHunter, true); btn(NV.t('skill.006'), () => chooseSkill(null));
+    } else if (S.mode === 'nuke') {
+      msg.innerHTML = NV.t('multi.020'); pill('☢'); btn(NV.t('skill.006'), () => chooseSkill(null));
+    } else if (S.mode) {
       const m = SKILLS[S.mode];
       msg.innerHTML = NV.t('render.015', { p0: m.name, p1: S.mode === 'hammer' ? NV.t('render.014') : '' });
       pill(m.name);
       if (S.mode === 'hammer') btn(S.dir === 'h' ? NV.t('render.016') : NV.t('render.017'), toggleDir);
+      btn(NV.t('skill.006'), () => chooseSkill(null));   // 取消必殺技，回到普通攻擊
     } else {
       msg.innerHTML = NV.t('render.018');
       pill(NV.t('render.019'), true);
       if (okShip(S.player, 'interceptor') && S.player.shield) pill(NV.t('render.020'));
     }
+    skillBar(S.player, S.turn, CG.skillOptions(S), S.mode, chooseSkill, btn, pill, false);
+    if (!S.pvp && !S.multi && CG.nukeReady(S, S.me) && S.mode !== 'nuke') btn(NV.t('multi.021'), () => { S.mode = 'nuke'; previewAt = null; render(); });
     if (CAMPS[S.camp].radar && !S.pvp && S.turn <= RADAR_UNTIL && !S.radarUsed) btn(NV.t('render.021', { p0: RADAR_UNTIL }), useRadar);
   } else if (S.phase === 'anim') {
     msg.innerHTML = S.animOwner === 'me' ? NV.t('render.022') : NV.t('render.023');
@@ -3900,8 +4366,6 @@ function render() {
     msg.innerHTML = NV.t('render.026', { p0: S.turn });
   } else if (S.phase === 'settle') {
     msg.innerHTML = S.turn >= LAST && alive(S.player).length && alive(S.enemy).length ? NV.t('render.027', { p0: LAST }) : NV.t('render.028');
-  } else if (S.phase === 'menu') {
-    msg.innerHTML = NV.t('render.029', { p0: S.turn });
   } else if (S.phase === 'over' && S.result) {
     const t = { win: NV.t('render.030'), lose: NV.t('render.031'), draw: NV.t('render.032') }[S.result.outcome];
     msg.innerHTML = NV.t('render.033', { p0: t });
@@ -3922,6 +4386,26 @@ function render() {
   $('log').innerHTML = S.log.map(l => `<li><span class="t">${l.t}</span><span class="${l.k}">${l.text}</span></li>`).join('');
   if (S.multi) mRenderThumbs(); else if ($('thumbs')) $('thumbs').innerHTML = '';
 }
+/* 上方列的技能按鈕：可用的做成按鈕（選中者標亮、再按取消，括號是剩餘次數）；冷卻中的顯示「第 N 回合可用」；用完或來源艦沉了就不顯示 */
+function skillBar(side, t, avail, cur, pick, btn, pill, multi) {
+  Object.entries(NV.data.skills).forEach(([k, d]) => {
+    const sk = SKILLS[k], st = side.sk && side.sk[k];
+    if (!st || !okShip(side, d.ship) || st.n >= NV.core.rules.skMax(side, k)) return;
+    if (k === 'shield' && side.shield) return;
+    if (avail.includes(k)) {
+      const mx = NV.core.rules.skMax(side, k), left = mx - st.n, b = btn(sk.name + (mx > 1 ? ' ×' + left : ''), () => pick(k), cur === k);
+      b.classList.add('skill'); b.setAttribute('aria-pressed', String(cur === k)); b.title = sk.desc;
+    } else if (st.at > t) pill(multi ? NV.t('skill.002', { p0: sk.name, p1: st.at }) : NV.t('skill.001', { p0: sk.name, p1: st.at }));
+  });
+}
+/* 進行中的隨機事件：回合旁邊的小標籤＋整個頁面的氣氛（濃霧／風暴） */
+function renderEventBadge() {
+  const eb = $('evBadge'), e = S.event, root = document.documentElement;
+  ['fog', 'storm'].forEach(k => root.classList.toggle('ev-' + k, !!e && e.kind === k));
+  if (!e) { eb.hidden = true; return; }
+  const d = NV.data.events.kinds[e.kind];
+  eb.hidden = false; eb.textContent = NV.t('event.012', { p0: NV.t(d.name), p1: e.left }); eb.title = NV.t(d.desc);
+}
 function toggleDir() {
   if (S.mode !== 'hammer') return;
   S.dir = S.dir === 'h' ? 'v' : 'h';
@@ -3929,12 +4413,28 @@ function toggleDir() {
 }
 document.addEventListener('keydown', e => {
   if ((e.key === 'r' || e.key === 'R') && S && S.phase === 'player' && S.mode === 'hammer') toggleDir();
+  if (e.key === 'Escape' && S && S.phase === 'player' && S.mode && !S.multi) chooseSkill(null);
 });
 function addLog(k, text) {
   const t = S.phase === 'setup' ? NV.t('render.045') : `R${String(S.turn).padStart(2, '0')}`;
   S.log.unshift({ k, text, t });
   if (S.log.length > 60) S.log.pop();
 }
+
+/* 我方海域縮小時：點一下放大到畫面中央，再點（或按 Esc、點背景）收回 */
+function setPZoom(on) {
+  const panel = document.querySelectorAll('.board-panel')[1]; if (!panel) return;
+  let bg = $('pzoomBg');
+  if (!bg) { bg = document.createElement('div'); bg.id = 'pzoomBg'; bg.hidden = true; bg.addEventListener('click', () => setPZoom(false)); document.body.appendChild(bg); }
+  on = !!on && document.body.classList.contains('pvsmall');
+  panel.classList.toggle('zoomed', on); bg.hidden = !on;
+}
+document.addEventListener('click', e => {
+  const panel = e.target.closest && e.target.closest('.board-panel');
+  if (!panel || panel !== document.querySelectorAll('.board-panel')[1] || !document.body.classList.contains('pvsmall')) return;
+  setPZoom(!panel.classList.contains('zoomed'));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setPZoom(false); });
 
 </script>
 <script>
@@ -3947,32 +4447,22 @@ function shapeHTML(mode, dir) {
   for (let i = 0; i < 25; i++) h += `<i class="${on.has(i) ? 'on' : ''}"></i>`;
   return h + '</span>';
 }
-function openSkillMenu() {
-  const d = $('dialog'), opts = [];
-  const P = S.player, pc = getShip(P, 'carrier'), pb = getShip(P, 'battleship'), ps = getShip(P, 'sub');
-  if (!pc.sunk) opts.push(NV.t('dialogs.001', { p0: SKILLS.air.desc, p1: shapeHTML('air') }));
-  if (!pb.sunk) opts.push(NV.t('dialogs.002', { p0: SKILLS.hammer.desc, p1: shapeHTML('hammer', 'h') }));
-  if (okShip(P, 'hunter') && suicideTargets(S.enemy).length) opts.push(NV.t('dialogs.003', { p0: SKILLS.hunter.desc }));
-  if (okShip(P, 'interceptor')) {
-    if (P.shield) opts.push(NV.t('dialogs.004', { p0: S.pvp ? '1/6' : playerShieldRate() === 1 / 5 ? '1/5' : '1/6' }));
-    else opts.push(NV.t('dialogs.005', { p0: SKILLS.shield.desc }));
-  }
-  if (!ps.sunk) opts.push(NV.t('dialogs.006', { p0: LAST }));
-  opts.push(NV.t('dialogs.007'));
-  const none = !opts.some(o => o.includes('skill"'));
-  d.innerHTML = NV.t('dialogs.010', { p0: S.turn, p1: none ? NV.t('dialogs.008') : NV.t('dialogs.009'), p2: opts.join('') });
-  d.querySelectorAll('.opt:not([disabled])').forEach(b => b.addEventListener('click', () => chooseSkill(b.dataset.m || null)));
-  $('modal').hidden = false;
-  const first = d.querySelector('.opt:not([disabled])'); first && first.focus();
-}
 function showAdvance() {
   const u = UNLOCKS[S.camp];
   const art = u.kind === 'ship'
     ? `<div class="unlock-art"><div class="shipimg">${shipSVG({ key: u.key, size: SHIPS[u.key].size, h: true }, false)}</div></div>`
+    : u.kind === 'event' ? `<div class="unlock-art evart" aria-hidden="true"><span>🌫</span><span>🌬</span><span>📦</span></div>`
+    : u.kind === 'plain' ? `<div class="unlock-art evart" aria-hidden="true"><span>⚓</span></div>`
     : `<div class="unlock-art radar"><div class="sweep"></div></div>`;
-  const nm = u.kind === 'ship' ? NV.t('dialogs.011', { p0: SHIPS[u.key].name, p1: SHIPS[u.key].size }) : NV.t('dialogs.012');
+  const nm = u.kind === 'ship' ? NV.t('dialogs.011', { p0: SHIPS[u.key].name, p1: SHIPS[u.key].size }) : u.kind === 'event' ? NV.t('event.019') : u.kind === 'plain' ? NV.t('event.020') : NV.t('dialogs.012');
   $('dialog').innerHTML = NV.t('dialogs.013', { p0: S.camp + 1, p1: u.head, p2: art, p3: nm, p4: u.desc, p5: u.next, p6: S.result.reason });
   $('dialog').classList.add('unlock');
+  if (S.upGain && UPD && UPD.on) {   // 升級點數與「升級」按鈕
+    const p = document.createElement('p'); p.className = 'u-desc'; p.style.fontWeight = '700'; p.textContent = upGainLine(S.upGain);
+    $('rClose').parentNode.parentNode.insertBefore(p, $('rClose').parentNode);
+    const ub = document.createElement('button'); ub.type = 'button'; ub.className = 'btn'; ub.textContent = NV.t('up.021'); ub.addEventListener('click', openUpgrades);
+    $('rClose').parentNode.insertBefore(ub, $('rClose'));
+  }
   $('rClose').addEventListener('click', closeModal);
   $('rNext').addEventListener('click', () => newGame(S.camp + 1));
   $('modal').hidden = false;
@@ -3984,7 +4474,7 @@ function showResult(first) {
   if (!S.result) return;
   const outcome = S.result.outcome;
   let vid = null;
-  if (first && outcome === 'win') vid = (S.pvp || S.camp === CAMPS.length - 1) ? 'winVid' : (UNLOCKS[S.camp].kind === 'ship' ? 'fleetVid' : 'radarVid');
+  if (first && outcome === 'win') vid = (S.pvp || S.camp === CAMPS.length - 1) ? 'winVid' : (UNLOCKS[S.camp].kind === 'ship' ? 'fleetVid' : UNLOCKS[S.camp].kind === 'radar' ? 'radarVid' : null);   // 事件、一般過關暫無過場影片
   if (vid && vidOK()) {
     const tok = S; closeModal();
     playVideo(assetURL(vid)).then(() => { if (S === tok && S.phase === 'over') showResultNow(first); });
@@ -4030,9 +4520,10 @@ function showResultNow(first) {
     if (!first) el.style.animation = 'none', el.style.background = '#000', el.querySelector('.after').style.animation = 'fadein .3s forwards';
     if (first) sadMode(true); else if (!A.sad) sadMode(true);
   }
+  if (outcome === 'win' && S.upGain && UPD && UPD.on) { const p = document.createElement('p'); p.className = 'u-desc'; p.style.cssText = 'text-align:center;font-weight:700'; p.textContent = upGainLine(S.upGain); const a = el.querySelector('.after') || el; a.insertBefore(p, a.firstChild); }
   document.body.appendChild(el);
   $('rClose').addEventListener('click', () => el.remove());
-  $('rAgain').addEventListener('click', () => newGame(outcome === 'win' ? 0 : S.camp));
+  $('rAgain').addEventListener('click', () => { if (outcome === 'win') upResetAll(); newGame(outcome === 'win' ? 0 : S.camp); });   // 通關戰役 10 後重新開始：升級歸零
   $('rAgain').focus();
 }
 const TROPHY = `<svg viewBox="0 0 240 300" aria-hidden="true">
@@ -4101,7 +4592,7 @@ function showDraw() {
   $('modal').hidden = false;
   $('rAgain').focus();
 }
-function closeModal() { $('modal').hidden = true; $('dialog').classList.remove('unlock', 'assets'); const e = $('ending'); if (e) e.remove(); }
+function closeModal() { $('modal').hidden = true; $('dialog').classList.remove('unlock', 'assets', 'upg'); const e = $('ending'); if (e) e.remove(); }
 let toastTimer;
 function toast(text, kind) {
   const t = $('toast');
@@ -4109,6 +4600,74 @@ function toast(text, kind) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 1800);
 }
+
+</script>
+<script>
+/* upgrades.js — 戰役間升級的畫面與存檔（R7.3／R7.4）。規則數字在 data/upgrades.js，效果由規則核心（js/core/rules.js 的 modOf）套用。
+   存檔：localStorage 'mnb-up' ＝ { pts, own:{項目id:1}, got:{戰役編號: 0|1|2}, reach:玩到的最遠戰役編號 } */
+const UPD = NV.data.upgrades;
+let UPS = { pts: 0, own: {}, got: {}, reach: 0 }, upTab = 'armor';
+try {
+  const j = JSON.parse(localStorage.getItem('mnb-up') || 'null');
+  if (j) {
+    UPS = { pts: j.pts | 0, own: j.own || {}, got: j.got || {}, reach: j.reach | 0 };
+    if (j.lv && !j.own) { UPS.pts += 5 * 3; UPS.own = {}; }   // 舊版（3 類各 2 級）存檔：已買的升級全額退回點數，請重新選購
+  }
+} catch (e) {}
+const saveUp = () => { try { localStorage.setItem('mnb-up', JSON.stringify(UPS)); } catch (e) {} };
+const upItem = id => UPD.items.find(i => i.id === id);
+function upIds() { return UPD && UPD.on ? Object.keys(UPS.own).filter(k => UPS.own[k] && upItem(k)) : null; }
+function upReach(camp) { if (camp > UPS.reach) { UPS.reach = camp; saveUp(); } }
+/* 這個項目現在能不能買？回傳 null＝可以，否則回傳原因文字 */
+function upLock(it) {
+  if (UPS.own[it.id]) return NV.t('up.055');
+  if (it.soon) return NV.t('up.053');
+  if (it.gate && UPS.reach < UPD.gates[it.gate]) return it.gate === 'scout' ? NV.t('up.050') : it.gate === 'phantomFoe' ? NV.t('up.051') : it.gate === 'armorFoe' ? NV.t('up.057') : NV.t('up.052');
+  const miss = (it.req || []).find(r => !UPS.own[r]);
+  if (miss) return NV.t('up.054', { p0: NV.t(upItem(miss).name).split('：')[0].split(':')[0] });
+  return null;
+}
+/* 單人戰役獲勝：領點數（每關基本點、加成各只領一次）。perfect＝我方沒有艦艇被擊沉（沒有回合上限的關卡用來算加成）。回傳 { gain, fast, dup } */
+function upAward(camp, turn, last, perfect) {
+  if (!UPD || !UPD.on) return { gain: 0, fast: 0, dup: false };
+  const got = UPS.got[camp] | 0, fast = isFinite(last) ? (turn <= Math.floor(last * UPD.fast) ? 1 : 0) : (perfect ? 1 : 0);
+  let gain = 0, bonus = 0;
+  if (got < 1) gain += UPD.win;
+  if (fast && got < 2) { gain += UPD.bonus; bonus = UPD.bonus; }
+  UPS.got[camp] = Math.max(got, fast ? 2 : 1); UPS.pts += gain; saveUp();
+  return { gain, fast: bonus, dup: gain === 0 };
+}
+/* 重新分配：已買的升級全部退回點數（不影響已領的過關點數紀錄） */
+function upRefund() { UPS.pts += Object.keys(UPS.own).reduce((t, k) => t + (upItem(k) ? upItem(k).cost : 0), 0); UPS.own = {}; saveUp(); }
+function upResetAll() { UPS = { pts: 0, own: {}, got: {}, reach: 0 }; saveUp(); }
+function upApplyNow() { if (S && !S.pvp && !S.multi && S.phase === 'setup') { CG.setUp(S, upIds()); render(); } }
+function upBuy(id) {
+  const it = upItem(id); if (!it || upLock(it) || UPS.pts < it.cost) return;
+  UPS.pts -= it.cost; UPS.own[id] = 1; saveUp(); upApplyNow();
+}
+function upGainLine(a) { return a.gain ? NV.t('up.022', { p0: a.gain, p1: UPS.pts, p2: a.fast ? NV.t('up.023', { p0: a.fast }) : '' }) : NV.t('up.024'); }
+function openUpgrades(keepScroll) {
+  const box = $('dialog'), sc = keepScroll ? (box.querySelector('.up-list') || {}).scrollTop | 0 : 0;
+  const tabs = UPD.cats.map(([k, nk]) => {
+    const n = UPD.items.filter(i => i.cat === k && UPS.own[i.id]).length, t = UPD.items.filter(i => i.cat === k).length;
+    return `<button type="button" class="btn up-tab${k === upTab ? ' primary' : ''}" data-tab="${k}">${NV.t(nk)} ${n}/${t}</button>`;
+  }).join('');
+  const rows = UPD.items.filter(i => i.cat === upTab).map(it => {
+    const lock = upLock(it), own = !!UPS.own[it.id], can = !lock && UPS.pts >= it.cost;
+    const act = own ? `<b class="up-own">✔ ${NV.t('up.055')}</b>` : lock ? `<span class="up-lock">🔒 ${lock}</span>` : can ? `<button type="button" class="btn primary" data-up="${it.id}">${NV.t('up.013', { p0: it.cost })}</button>` : `<button type="button" class="btn" disabled>${NV.t('up.013', { p0: it.cost })}・${NV.t('up.015')}</button>`;
+    return `<li class="up-item${own ? ' own' : ''}${lock && !own ? ' locked' : ''}"><div class="up-name">${NV.t(it.name)}</div><div class="up-act">${act}</div></li>`;
+  }).join('');
+  const fromWin = !!(S && S.phase === 'over' && S.result && S.result.outcome === 'win' && !S.pvp && S.camp < CAMPS.length - 1);
+  box.classList.remove('unlock'); box.classList.add('upg');
+  box.innerHTML = `<h2>${NV.t('up.010')} <small class="up-pts">${NV.t('up.011', { p0: UPS.pts })}</small></h2><div class="up-tabs">${tabs}</div><ul class="up-list">${rows}</ul><p class="u-desc up-note">${NV.t('up.025', { p0: UPD.win, p1: UPD.bonus })}<br>${NV.t('up.017')}</p><div class="controls up-foot"><button type="button" class="btn" id="upReset">${NV.t('up.018')}</button><button type="button" class="btn${fromWin ? '' : ' primary'}" id="upClose">${NV.t('up.020')}</button>${fromWin ? `<button type="button" class="btn primary" id="upNext">${NV.t('up.058')}</button>` : ''}</div>`;
+  box.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { upTab = b.dataset.tab; openUpgrades(); }));
+  box.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => { upBuy(b.dataset.up); openUpgrades(true); }));
+  $('upClose').addEventListener('click', () => { closeModal(); if (fromWin) showAdvance(); });
+  if (fromWin) $('upNext').addEventListener('click', () => { closeModal(); newGame(S.camp + 1); });
+  $('upReset').addEventListener('click', () => { if (confirm(NV.t('up.019'))) { upRefund(); upApplyNow(); openUpgrades(true); } });
+  $('modal').hidden = false; const l = box.querySelector('.up-list'); if (l) l.scrollTop = sc; $('upClose').focus({ preventScroll: true });
+}
+$('upBtn').addEventListener('click', () => openUpgrades());
 
 </script>
 <script>
@@ -4205,7 +4764,7 @@ function openPvp() {
   if (S && S.pvp) return pvpPanel();
   if (!S || !['setup', 'over', 'player'].includes(S.phase)) { toast(NV.t('pvp.004'), 'info'); return; }
   const d = $('dialog'); d.classList.add('assets');
-  d.innerHTML = NV.t('pvp.006', { p0: CAMPS.map((c, i) => i < PVP_MIN_CAMP ? '' : NV.t('pvp.005', { p0: i, p1: i === pvpCampSel, p2: i + 1, p3: c.n, p4: c.n })).join('') });
+  d.innerHTML = NV.t('pvp.006', { p0: CAMPS.map((c, i) => i < PVP_MIN_CAMP || i > PVP_MAX_CAMP ? '' : NV.t('pvp.005', { p0: i, p1: i === pvpCampSel, p2: i + 1, p3: c.n, p4: c.n })).join('') });
   d.querySelectorAll('[data-pc]').forEach(b => b.addEventListener('click', () => { pvpCampSel = +b.dataset.pc; d.querySelectorAll('[data-pc]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.pc === pvpCampSel)); }));
   $('aClose').addEventListener('click', closeModal);
   $('pvpHost').addEventListener('click', pvpHost);
@@ -4278,6 +4837,7 @@ function pvpAttach(c) {
 function pvpNew(camp, role, match) {
   newGame(camp);
   const m = match || { wins: { host: 0, guest: 0 }, game: 1, first: 'host', over: null, epoch: 0, bonus: null };
+  CG.setUp(S, null);   // 連線對戰不套用單機升級
   S.pvp = { role, match: m, ready: false, opReady: false, started: false, busy: false, busyAt: 0, q: [], room: '', actedTurn: 0, lastFoeTurn: 0 };
   refreshBrand();
   addLog('sys', NV.t('pvp.031', { p0: m.game, p1: role === 'host' ? NV.t('pvp.027') : NV.t('pvp.028'), p2: pvpIFirst() ? NV.t('pvp.029') : NV.t('pvp.030') }));
@@ -4314,7 +4874,7 @@ function pvpRecv(m, fromPending) {
   }
   if (m.t === 'init') {
     const k = m.camp | 0;
-    if (k < PVP_MIN_CAMP || k >= CAMPS.length || (S.pvp && S.pvp.role === 'host')) return;
+    if (k < PVP_MIN_CAMP || k > PVP_MAX_CAMP || k >= CAMPS.length || (S.pvp && S.pvp.role === 'host')) return;
     if (S.pvp && S.pvp.role === 'guest') return;   // 重複 init 不可把進行中的對局重置
     pvpNew(k, 'guest'); closeModal(); toast(NV.t('pvp.034'), 'info'); return;
   }
@@ -4330,7 +4890,7 @@ function pvpRecv(m, fromPending) {
     P.opSeed = m.seed | 0;   // 重複 ready 不可覆寫敵艦隊並清空已攻擊地圖
     const ok = Array.isArray(m.fleet) && m.fleet.length === FLEET.length && m.fleet.every(f => SHIPS[f.key] && Array.isArray(f.cells) && f.cells.length === SHIPS[f.key].size && f.cells.every(x => Array.isArray(x) && x[0] >= 0 && x[0] < N && x[1] >= 0 && x[1] < N));
     if (!ok) return toast(NV.t('pvp.035'), 'info');
-    S.enemy = { ships: m.fleet.map(f => ({ ...SHIPS[f.key], h: !!f.h, cells: f.cells.map(x => [x[0] | 0, x[1] | 0]), hits: 0, sunk: false })), map: Array.from({ length: N }, () => Array(N).fill(0)), shield: false, radar: [], ghost: [] };
+    S.enemy = { ships: m.fleet.map(f => ({ ...SHIPS[f.key], h: !!f.h, cells: f.cells.map(x => [x[0] | 0, x[1] | 0]), hits: 0, sunk: false })), map: Array.from({ length: N }, () => Array(N).fill(0)), shield: false, radar: [], ghost: [], sk: NV.core.rules.newSk() };
     P.opReady = true; addLog('sys', NV.t('pvp.036')); render(); pvpBegin();
   } else if (m.t === 'atk' || m.t === 'shield') { P.q.push(m); pvpPump(); }
   else if (m.t === 'rematch') {
@@ -4421,7 +4981,7 @@ function pvpPump() {
   const m = P.q.shift();
   if (m.t === 'shield') {
     if (S.enemy.shield) return pvpPump();   // 重複的攔截網訊息不要再卡 1.1 秒
-    P.busy = true; P.busyAt = Date.now(); S.enemy.shield = true; render(); shieldFx('enemyBoard'); toast(NV.t('pvp.052')); addLog('foe', NV.t('pvp.053'));
+    P.busy = true; P.busyAt = Date.now(); S.enemy.shield = true; NV.core.rules.useSkill(S, 1 - S.me, 'shield'); render(); shieldFx('enemyBoard'); toast(NV.t('pvp.052')); addLog('foe', NV.t('pvp.053'));
     return later(() => { P.busy = false; pvpPump(); }, 1100);
   }
   if (m.turn && m.turn <= (P.lastFoeTurn || 0)) return pvpPump();   // 同回合重複攻擊只執行一次
@@ -4523,8 +5083,10 @@ function mNext() {
   if (a !== S.me) { S.phase = 'enemy'; S.mWho = a; render(); return later(mAi, mFast ? 15 : 650); }
   S.dir = 'h';
   if (!S.mNukeTip && MU.nukeReady(S, a)) { S.mNukeTip = true; toast(NV.t('multi.052'), 'info'); }
-  if (MU.skillOptions(S, a).length) { S.phase = 'menu'; render(); openMultiMenu(); SFX.chime(); }
-  else { S.phase = 'player'; render(); }
+  S.phase = 'player'; render();
+  const key = MU.skillOptions(S, a).join();   // 有新技能可用時提示一聲
+  if (key && key !== S.skKey) SFX.chime();
+  S.skKey = key;
 }
 async function mAi() {
   if (S.phase !== 'enemy') return;
@@ -4547,8 +5109,10 @@ async function mAttack(r, c) {
 }
 function mTarget(r, c) {
   if (S.phase !== 'player') return;
+  if (S.mode === 'hunter') { toast(NV.t('skill.005'), 'info'); return; }
   const mode = S.mode, dir = S.dir, cells = pattern(mode, dir, r, c);
-  const fresh = cells.filter(([a, b]) => !S.enemy.map[a][b] || S.enemy.map[a][b] === 3);
+  if (!mode && NV.core.rules.fogged(S, S.target, r, c)) { toast(NV.t('event.017'), 'info'); return; }
+  const fresh = cells.filter(([a, b]) => (!S.enemy.map[a][b] || S.enemy.map[a][b] === 3) && !NV.core.rules.fogged(S, S.target, a, b));
   if (!mode && !fresh.length) { toast(NV.t('game.023'), 'info'); return; }
   if (mode && lastPointer === 'touch' && (!previewAt || previewAt[0] !== r || previewAt[1] !== c)) { setPreview(r, c); return; }
   if (mode && mode !== 'nuke' && !fresh.length) { toast(NV.t('game.024'), 'info'); return; }
@@ -4556,36 +5120,29 @@ function mTarget(r, c) {
 }
 function mSelect(i) {
   if (!S.multi || S.target === i || S.sides[i].eliminated || S.sides[i].team === S.sides[S.me].team) return;
-  if (S.phase !== 'player' && S.phase !== 'menu' && S.phase !== 'between' && S.phase !== 'enemy') return;
+  if (S.phase !== 'player' && S.phase !== 'between' && S.phase !== 'enemy') return;
   S.target = i; previewAt = null; resetShipLayers(); render();
 }
 
-/* ---------- 技能選單 ---------- */
-function openMultiMenu() {
-  const d = $('dialog'), P = S.player, me = S.sides[S.me], o = MU.skillOptions(S, S.me), opts = [];
-  if (o.includes('air')) opts.push(NV.t('dialogs.001', { p0: SKILLS.air.desc, p1: shapeHTML('air') }));
-  if (o.includes('hammer')) opts.push(NV.t('dialogs.002', { p0: SKILLS.hammer.desc, p1: shapeHTML('hammer', 'h') }));
-  if (o.includes('hunter')) opts.push(NV.t('dialogs.003', { p0: SKILLS.hunter.desc }));
-  if (o.includes('shield')) opts.push(NV.t('dialogs.005', { p0: SKILLS.shield.desc }));
-  if (MU.nukeReady(S, S.me)) opts.push(NV.t('multi.024'));
-  else if (!me.nukeUsed && okShip(me, 'sub')) opts.push(NV.t('multi.025', { p0: S.rules.multi.nukeAt }));
-  opts.push(NV.t('dialogs.007'));
-  d.innerHTML = NV.t('multi.023', { p0: me.acts + 1, p1: opts.join('') });
-  d.querySelectorAll('.opt:not([disabled])').forEach(b => b.addEventListener('click', () => mChoose(b.dataset.m || null)));
-  $('modal').hidden = false;
-  const first = d.querySelector('.opt:not([disabled])'); first && first.focus();
-}
-function mChoose(m) {
-  closeModal(); S.dir = 'h';
-  if (m === 'hunter') { S.phase = 'player'; S.mode = 'hunter'; addLog('sys', NV.t('game.014', { p0: S.sides[S.me].acts + 1 })); return mAttack(0, 0); }
+/* ---------- 技能按鈕（上方列） ---------- */
+function mPick(m) {
+  if (S.phase !== 'player') return;
+  previewAt = null; S.dir = 'h';
+  if (!m || m === S.mode) { S.mode = null; return render(); }
   if (m === 'shield') {
     const ev = MU.deployShield(S, S.me);
     if (ev.length) { addLog('sys', NV.t('multi.032', { p0: mName(S.me) })); shieldFx('playerBoard'); toast(NV.t('game.016'), 'info'); }
-    S.mode = null; S.phase = 'player'; return render();
+    S.mode = null; return render();
   }
-  S.mode = m; S.phase = 'player'; previewAt = null;
-  if (m === 'nuke') { toast(NV.t('multi.020'), 'info'); }
+  if (m !== 'nuke' && !MU.skillOptions(S, S.me).includes(m)) return;
+  S.mode = m;
+  if (m === 'nuke') toast(NV.t('multi.020'), 'info');
   render();
+}
+function mFireHunter() {
+  if (S.phase !== 'player' || S.mode !== 'hunter') return;
+  addLog('sys', NV.t('game.014', { p0: S.sides[S.me].acts + 1 }));
+  return mAttack(0, 0);
 }
 
 /* ---------- 事件播放 ---------- */
@@ -4615,6 +5172,7 @@ async function mEvent(e) {
       if (S.phase !== 'anim') return;
       if (!e.blocked || e.blast) { flash(bid, res.shot, def, !!e.mode); afterHitSounds(res); }
     } else await W(350);
+    driftLog(e);
     if (e.blocked && !e.blast) addLog(logk, NV.t('multi.027', { p0: mName(e.who), p1: mName(e.def) }));
     else addLog(logk, NV.t('multi.026', { p0: mName(e.who), p1: mName(e.def), p2: label, p3: describe(res, true) }));
     if (res.sunk.length) {
@@ -4622,6 +5180,8 @@ async function mEvent(e) {
       if (e.def === S.me) toast(NV.t('game.035', { p0: txt })); else if (mine) toast(NV.t('game.034', { p0: txt }), 'info');
       res.sunk.forEach(n => addLog(logk, e.def === S.me ? NV.t('game.035', { p0: n }) : NV.t('game.034', { p0: n })));
     }
+  } else if (e.t === 'eventStart' || e.t === 'eventEnd') {
+    announceEvent(e);
   } else if (e.t === 'dive') {
     const bid = mBoardOf(e.side);
     if (bid && !mFast) await diveUi(S.sides[e.side], bid, e.side !== S.me);
@@ -4688,6 +5248,11 @@ function mStatus(msg, btn, pill) {
   const ph = S.phase;
   if (ph === 'player') {
     if (S.mode === 'nuke') { msg.innerHTML = NV.t('multi.020'); pill('☢'); btn(NV.t('multi.022'), () => { S.mode = null; previewAt = null; render(); }); return; }
+    if (S.mode === 'hunter') {
+      msg.innerHTML = NV.t('skill.003'); pill(SKILLS.hunter.name); btn(NV.t('skill.004'), mFireHunter, true);
+      skillBar(S.sides[S.me], S.sides[S.me].acts + 1, MU.skillOptions(S, S.me), S.mode, mPick, btn, pill, true);
+      return;
+    }
     if (S.mode) {
       const m = SKILLS[S.mode];
       msg.innerHTML = NV.t('render.015', { p0: m.name, p1: S.mode === 'hammer' ? NV.t('render.014') : '' });
@@ -4699,12 +5264,12 @@ function mStatus(msg, btn, pill) {
       if (S.player.shield) pill(NV.t('render.020'));
       if (MU.nukeReady(S, S.me)) btn(NV.t('multi.021'), () => { S.mode = 'nuke'; previewAt = null; render(); });
     }
+    skillBar(S.sides[S.me], S.sides[S.me].acts + 1, MU.skillOptions(S, S.me), S.mode, mPick, btn, pill, true);
   } else if (ph === 'anim' || ph === 'enemy') {
     msg.innerHTML = S.animOwner === 'me' ? NV.t('render.022') : NV.t('multi.018', { p0: mName(S.mWho) });
     if (S.animOwner !== 'me') btn(mFast ? NV.t('multi.049') : NV.t('multi.048'), mToggleFast);
     if (MU.alive(S).every(i => S.sides[i].team !== S.sides[S.me].team)) { btn(NV.t('multi.041'), () => startMulti(S.mkey), true); btn(NV.t('multi.042'), () => newGame(UNL)); }
-  } else if (ph === 'menu') msg.innerHTML = NV.t('multi.019');
-  else if (ph === 'between') msg.innerHTML = NV.t('multi.018', { p0: mName(S.actor) });
+  } else if (ph === 'between') msg.innerHTML = NV.t('multi.018', { p0: mName(S.actor) });
   else if (ph === 'over' && S.mres) {
     const t = { win: NV.t('multi.035'), lose: NV.t('multi.036'), draw: NV.t('multi.037') }[S.mres.outcome];
     msg.innerHTML = NV.t('render.033', { p0: t });
@@ -4889,7 +5454,6 @@ function start(data) {
     if (S.phase === 'enemy') later(enemyTurn, 600);
     else if (S.phase === 'between') later(startTurn, 400);
     else if (S.phase === 'settle') later(S.turn >= LAST && alive(S.player).length && alive(S.enemy).length ? settle : () => finish(alive(S.enemy).length ? 'lose' : 'win', alive(S.enemy).length ? NV.t('main.004') : NV.t('main.005')), 400);
-    else if (S.phase === 'menu') openSkillMenu();
     else if (S.phase === 'over') showResult(false);
   } else newGame(UNL);
 }
@@ -4898,7 +5462,9 @@ window.claude?.hot?.snapshot?.(() => ({ S: null }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // 自動化測試掛鉤：網址加 ?test=1 才會暴露（見 tests/）
-if (/[?&]test=1/.test(location.search)) window.__t = { getS: () => S, A, onTarget, useRadar, finish, newGame, startTurn, chooseSkill, settle, getMIDI: () => MIDI, setLast: n => { LAST = n; S.last = n; }, finish, cutscene, resolveAttack, shieldBlocks, diveSpot, pattern, getShip, playerShieldRate, radarBlocks, bonusLine, useRadar, fire, startMulti, mSelect, CV };
+if (/[?&]test=1/.test(location.search) && !/[?&]events=1/.test(location.search)) NV.data.events.on = false;
+if (/[?&]test=1/.test(location.search) && /[?&]events=1/.test(location.search)) NV.data.campaigns.forEach(c => { c.events = true; });   // 測試：events=1 時每一關都有事件
+if (/[?&]test=1/.test(location.search)) window.__t = { getS: () => S, A, onTarget, useRadar, finish, newGame, startTurn, chooseSkill, fireHunter, mPick, mFireHunter, settle, getMIDI: () => MIDI, setLast: n => { LAST = n; S.last = n; }, finish, cutscene, resolveAttack, shieldBlocks, diveSpot, pattern, getShip, playerShieldRate, radarBlocks, bonusLine, useRadar, fire, startMulti, mSelect, CV };
 
 </script>
 </body>
