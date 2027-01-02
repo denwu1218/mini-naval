@@ -146,7 +146,7 @@ function render() {
   const msg = $('msg'), ctl = $('controls');
   ctl.innerHTML = '';
   const btn = (text, fn, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (primary ? ' primary' : ''); b.textContent = text; b.addEventListener('click', fn); ctl.appendChild(b); return b; };
-  const pill = (text, normal) => { const w = document.createElement('span'); w.className = 'weapon' + (normal ? ' normal' : ''); w.textContent = text; ctl.appendChild(w); };
+  const pill = (text, normal) => { const w = document.createElement('span'); w.className = 'weapon' + (normal ? ' normal' : ''); w.textContent = text; ctl.appendChild(w); return w; };
   if (S.phase === 'setup') {
     if (S.pvp && S.pvp.ready) { msg.innerHTML = NV.t('render.007'); }
     else {
@@ -211,10 +211,16 @@ function skillBar(side, t, avail, cur, pick, btn, pill, multi) {
     const sk = SKILLS[k], st = side.sk && side.sk[k];
     if (!st || !okShip(side, d.ship) || st.n >= NV.core.rules.skMax(side, k)) return;
     if (k === 'shield' && side.shield) return;
+    const mx = NV.core.rules.skMax(side, k), left = mx - st.n, lt = NV.t('skill.007', { p0: left, p1: mx });
     if (avail.includes(k)) {
-      const mx = NV.core.rules.skMax(side, k), left = mx - st.n, b = btn(sk.name + (mx > 1 ? ' ×' + left : ''), () => pick(k), cur === k);
+      const b = btn(sk.name, () => pick(k), cur === k);
       b.classList.add('skill'); b.setAttribute('aria-pressed', String(cur === k)); b.title = sk.desc;
-    } else if (st.at > t) pill(multi ? NV.t('skill.002', { p0: sk.name, p1: st.at }) : NV.t('skill.001', { p0: sk.name, p1: st.at }));
+      if (S.skNew && S.skNew.includes(k)) b.classList.add('ready');
+      const sm = document.createElement('small'); sm.className = 'sk-left'; sm.textContent = lt; b.appendChild(sm);
+    } else if (st.at > t) {
+      const w = pill(multi ? NV.t('skill.002', { p0: sk.name, p1: st.at }) : NV.t('skill.001', { p0: sk.name, p1: st.at }));
+      if (w) { const sm = document.createElement('small'); sm.className = 'sk-left'; sm.textContent = ' · ' + lt; w.appendChild(sm); }
+    }
   });
 }
 /* 進行中的隨機事件：回合旁邊的小標籤＋整個頁面的氣氛（濃霧／風暴） */

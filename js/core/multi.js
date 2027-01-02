@@ -28,7 +28,7 @@
       fleet: camp.fleet.map(k => ({ key: k, size: NV.data.ships[k].size })),
       seed: o.seed, rng: C.makeRng(), pvp: false, me: o.me | 0, first: 0, layoutN: 0,
       teams: teams.slice(), kinds: o.kinds || teams.map((_, i) => i === 0 ? 'human' : 'ai'),
-      order: interleave(teams), turn: 1, actions: 0, event: null, evLast: null, phase: 'play', mode: null, dir: 'h', result: null, sides: [],
+      order: interleave(teams), turn: 1, actions: 0, event: null, evLast: null, supply: [], supplyN: 0, phase: 'play', mode: null, dir: 'h', result: null, sides: [],
     };
     teams.forEach((t, i) => G.sides.push(initSide(G, i, 900 + i)));
     G.rng.seed(C.hashSeed(G.seed, 7777));

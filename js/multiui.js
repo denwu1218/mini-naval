@@ -167,6 +167,8 @@ async function mEvent(e) {
     }
   } else if (e.t === 'eventStart' || e.t === 'eventEnd') {
     announceEvent(e);
+  } else if (e.t === 'supplyGet') {
+    await supplyUi(e, mFast); if (S.phase !== 'anim') return;
   } else if (e.t === 'dive') {
     const bid = mBoardOf(e.side);
     if (bid && !mFast) await diveUi(S.sides[e.side], bid, e.side !== S.me);

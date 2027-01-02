@@ -94,7 +94,7 @@
   }
   /* ---- 隨機事件（R7.2）：G.event = { kind, left, fog? } ；G.evLast＝上一個事件種類 ----
      事件由「種子＋回合」決定（不碰 G.rng），連線時雙方算出一樣的結果；效果對雙方對稱。 */
-  const evStr = G => G.event ? G.event.kind + ':' + G.event.left + ':' + JSON.stringify(G.event.fog || '') : '-';
+  const evStr = G => (G.event ? G.event.kind + ':' + G.event.left + ':' + JSON.stringify(G.event.fog || '') : '-') + '|' + (G.supply || []).map(x => x.id + '@' + x.def + ',' + x.r + ',' + x.c).join(';');
   /* 濃霧：某一方棋盤上的這一格被霧遮住（不能攻擊、雷達看不到）。如果霧外面已經沒有可打的格子，霧自動失效，避免卡死 */
   function fogged(G, defIdx, r, c) {
     const e = G.event;
@@ -116,16 +116,18 @@
     const kinds = Object.keys(E.kinds).filter(k => k !== G.evLast), kind = kinds[Math.floor(rnd() * kinds.length)], d = E.kinds[kind];
     const dur = d.dur[0] + Math.floor(rnd() * (d.dur[1] - d.dur[0] + 1));
     G.evLast = kind;
-    if (kind === 'supply') {   // 瞬間事件：每一方隨機一項「冷卻中」的技能，冷卻縮短
-      const res = [];
+    if (kind === 'supply') {   // 瞬間事件：雙方海域各藏 1～2 個補給點（看不見；誰先打中對方海域上的點，誰得到補給，一直留到被挖走）
+      G.supply = G.supply || []; G.supplyN = G.supplyN | 0;
+      const counts = [];
       G.sides.forEach((sd, i) => {
-        if (sd.eliminated) return;
-        const t = turnIdx(G, i), cand = Object.keys(NV.data.skills).filter(k => { const st = sd.sk[k], dk = NV.data.skills[k]; return okShip(sd, dk.ship) && st.n < skMax(sd, k) && st.at > t; });
-        const pick = cand.length ? cand[Math.floor(rnd() * cand.length)] : null;
-        if (pick) trimCooldown(G, i, pick, d.trim);
-        res.push({ side: i, skill: pick });
+        if (sd.eliminated) { counts.push(0); return; }
+        const n = 1 + Math.floor(rnd() * 2), free = [];
+        for (let r = 0; r < G.n; r++) for (let c = 0; c < G.n; c++) if (!sd.map[r][c] && !G.supply.some(x => x.def === i && x.r === r && x.c === c)) free.push([r, c]);
+        let put = 0;
+        for (let k = 0; k < n && free.length; k++) { const [r, c] = free.splice(Math.floor(rnd() * free.length), 1)[0]; G.supply.push({ id: ++G.supplyN, def: i, r, c }); put++; }
+        counts.push(put);
       });
-      ev.push({ t: 'eventStart', kind, dur: 0, res });
+      ev.push({ t: 'eventStart', kind, dur: 0, counts });
       return ev;
     }
     G.event = { kind, left: dur, dur };
@@ -134,6 +136,48 @@
       G.sides.forEach((sd, i) => { G.event.fog[i] = [Math.floor(rnd() * (G.n - d.size + 1)), Math.floor(rnd() * (G.n - d.size + 1))]; });
     }
     ev.push({ t: 'eventStart', kind, dur, fog: G.event.fog || null });
+    return ev;
+  }
+
+  /* 補給：攻擊結算後呼叫。cells＝這次真的打到的格子；挖到對方海域上的補給點，攻擊者得到補給（隨機：冷卻縮短／維修；維修但沒有可修的就改冷卻縮短）。
+     結果由「種子＋補給編號」決定（不碰 G.rng），連線雙方一致。 */
+  function repairUnits(G, sd) {
+    const u = [];
+    sd.ships.forEach(s => {
+      if (s.sunk) return;
+      if (s.dived) { if (s.hits > 0) u.push({ k: 'sub', s }); return; }
+      s.cells.forEach(([r, c]) => { const v = sd.map[r][c]; if (v === 2 || v === 3) u.push({ k: v === 2 ? 'dead' : 'hurt', s, r, c }); });
+    });
+    return u;
+  }
+  function applyRepair(G, sd, u) {
+    const N = G.n;
+    if (u.k === 'sub') {   // 潛航中的潛艇：恢復成未受傷、未潛航（舊的受損記號清除）
+      u.s.hits = 0; u.s.dived = false;
+      sd.ghost = (sd.ghost || []).filter(k => { const r = Math.floor(k / N), c = k % N; if (sd.map[r][c] === 2 || sd.map[r][c] === 3) sd.map[r][c] = 0; return false; });
+      return [u.s.cells[0][0], u.s.cells[0][1]];
+    }
+    const { r, c, s } = u, k = r * N + c, hp = (sd.armor && sd.armor[s.key]) || (sd.mod && sd.mod.hp[s.key]) || (G.cellHp === 2 ? 2 : 1);
+    sd.dmg = sd.dmg || {};
+    if (u.k === 'dead') { s.hits--; if (hp > 1) { sd.map[r][c] = 3; sd.dmg[k] = hp - 1; } else { sd.map[r][c] = 0; delete sd.dmg[k]; } }
+    else { const d = sd.dmg[k] === undefined ? 0 : sd.dmg[k] - 1; if (d <= 0) { sd.map[r][c] = 0; delete sd.dmg[k]; } else sd.dmg[k] = d; }
+    return [r, c];
+  }
+  function claimSupply(G, who, defIdx, cells) {
+    const ev = [];
+    if (!G.supply || !G.supply.length) return ev;
+    const keys = new Set(cells.map(([r, c]) => r * G.n + c));
+    G.supply.filter(x => x.def === defIdx && keys.has(x.r * G.n + x.c)).forEach(x => {
+      G.supply.splice(G.supply.indexOf(x), 1);
+      const rnd = C.mulberry(C.hashSeed(G.seed, 7000 + x.id)), sd = G.sides[who];
+      let kind = rnd() < 0.5 ? 'trim' : 'repair', fixed = [], skills = [];
+      if (kind === 'repair') {
+        for (let i = 0; i < 2; i++) { const us = repairUnits(G, sd); if (!us.length) break; fixed.push(applyRepair(G, sd, us[Math.floor(rnd() * us.length)])); }
+        if (!fixed.length) kind = 'trim';
+      }
+      if (kind === 'trim') Object.keys(NV.data.skills).forEach(k => { if (sd.sk[k] && okShip(sd, NV.data.skills[k].ship) && trimCooldown(G, who, k, 1)) skills.push(k); });
+      ev.push({ t: 'supplyGet', who, def: defIdx, r: x.r, c: x.c, kind, skills, fixed });
+    });
     return ev;
   }
   const playerShieldRate = G => (!G.pvp && G.cfg.radar && !G.radarUsed) ? G.rules.intercept.skillPlayerRadarUnused : G.rules.intercept.skillPlayer;
@@ -265,5 +309,5 @@
     pick.seed = (rnd() * 2147483647) | 0;
     return pick;
   }
-  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
+  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, claimSupply, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
 })();

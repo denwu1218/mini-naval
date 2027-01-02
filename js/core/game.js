@@ -14,7 +14,7 @@
       seed: o.seed, layoutN: o.layoutN | 0, rng: C.makeRng(), pvp: false,
       me: 0, first: 0, actor: 0,   // me＝本機是 sides 的第幾個；first＝每回合誰先出手；actor＝現在輪到誰
       turn: 1, phase: 'setup', sides: null, mode: null, dir: 'h', radarUsed: false, sonar: null, result: null,
-      event: null, evLast: null,   // 隨機事件（R7.2）
+      event: null, evLast: null, supply: [], supplyN: 0,   // 隨機事件（R7.2）；supply＝藏著的補給點
       up: o.up || null,            // 升級等級 { armor, atk, radar }（R7.3；只有單人戰役，連線與多方會清掉）
     };
     G.rng.seed(C.hashSeed(G.seed, 900));
@@ -139,6 +139,7 @@
     ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, drift, roll: { pw: power, tk: target ? target.key : null, b: blocked, bo: off, ds, dr: drift ? drift.di : null } });
     if (mode === 'nuke') G.sides[who].nukeUsed = true; else if (mode) R.useSkill(G, who, mode);   // 技能用掉一次，進入冷卻；核彈整場一次
     checkDive(G, defIdx, ds, ev);
+    ev.push(...R.claimSupply(G, who, defIdx, blocked ? (blast || []) : spec.cells));
     if (mode === 'hunter') {
       const own = G.sides[who], k = R.getShip(own, 'hunter');
       if (k && !k.sunk) { k.hits = k.size; k.sunk = true; k.cells.forEach(([a, b]) => { own.map[a][b] = 2; }); ev.push({ t: 'hunterSelf', side: who }); }
@@ -231,10 +232,10 @@
     return h.toString(16);
   }
   /* 重新同步：把一方的模型（雙方艦隊、回合、輪到誰、亂數位置）完整複製給另一方 */
-  const serialize = G => JSON.stringify({ turn: G.turn, first: G.first, actor: G.actor, rng: { a: G.rng.a, count: G.rng.count }, event: G.event, evLast: G.evLast, sides: G.sides });
+  const serialize = G => JSON.stringify({ turn: G.turn, first: G.first, actor: G.actor, rng: { a: G.rng.a, count: G.rng.count }, event: G.event, evLast: G.evLast, supply: G.supply || [], supplyN: G.supplyN | 0, sides: G.sides });
   function adopt(G, json) {
     const d = JSON.parse(json);
-    G.turn = d.turn; G.first = d.first; G.actor = d.actor; G.rng.a = d.rng.a; G.rng.count = d.rng.count; G.event = d.event || null; G.evLast = d.evLast || null;
+    G.turn = d.turn; G.first = d.first; G.actor = d.actor; G.rng.a = d.rng.a; G.rng.count = d.rng.count; G.event = d.event || null; G.evLast = d.evLast || null; G.supply = d.supply || []; G.supplyN = d.supplyN | 0;
     d.sides.forEach((sd, i) => { const keep = {}; G.sides[i].ships.forEach(s => { keep[s.key] = s.name; }); sd.ships.forEach(s => { s.name = keep[s.key]; }); G.sides[i] = sd; });
   }
   C.game = { nukeReady, setUp, skStr, hash, serialize, adopt, bonus, checkDive, PLAYER, FOE, newGame, redeploy, sideAliases, startBattle, startTurn, skillOptions, chooseSkill, useRadar, attack, resolveAttack, enemyPlan, enemyTurn, settle, snapshot };

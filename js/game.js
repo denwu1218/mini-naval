@@ -89,11 +89,7 @@ const evSide = i => S.multi ? mName(i) : (i === S.me ? NV.t('event.013') : NV.t(
 function announceEvent(e) {
   const d = NV.data.events.kinds[e.kind], name = NV.t(d.name);
   if (e.t === 'eventEnd') { const m = NV.t('event.011', { p0: name }); addLog('sys', m); toast(m, 'info'); return; }
-  if (e.kind === 'supply') {
-    e.res.forEach(x => addLog('sys', x.skill ? NV.t('event.009', { p0: evSide(x.side), p1: SKILLS[x.skill].name }) : NV.t('event.010', { p0: evSide(x.side) })));
-    toast('📦 ' + name, 'info'); SFX.chime();
-    return;
-  }
+  if (e.kind === 'supply') { addLog('sys', NV.t('event.026')); toast('📦 ' + name, 'info'); SFX.chime(); return; }
   const m = e.kind === 'fog' ? NV.t('event.007', { p0: e.dur }) : NV.t('event.008', { p0: e.dur });
   addLog('sys', m); toast(m, 'info'); SFX.ping();
 }
@@ -110,6 +106,12 @@ function startTurn() {
     toast(NV.t('game.013'), 'info'); SFX.ping();
   }
   if (S.pendEv) { const q = S.pendEv; S.pendEv = null; q.forEach(announceEvent); }
+  if (!S.multi) {   // 冷卻完畢提示：這回合剛變成可用的技能，按鈕閃動＋提示
+    const now = CG.skillOptions(S).filter(k => k !== 'shield'), prev = S.skAvail || [];
+    S.skNew = S.turn > 1 ? now.filter(k => !prev.includes(k)) : [];
+    S.skAvail = now;
+    if (S.skNew.length) toast(NV.t('skill.008', { p0: S.skNew.map(k => SKILLS[k].name).join(NV.t('game.001')) }), 'info');
+  }
   S.phase = 'player'; render();
   const key = CG.skillOptions(S).join();   // 有新技能可用時提示一聲
   if (key && key !== S.skKey) SFX.chime();
@@ -246,6 +248,7 @@ async function resolveAttack(who, spec) {
   if (ev.some(e => e.t === 'dive')) {
     try { await diveUi(def, boardId, me); } catch (e) { console.error('dive failed', e); }
   }
+  for (const sg of ev.filter(e => e.t === 'supplyGet')) { try { await supplyUi(sg); } catch (e) { console.error('supply failed', e); } }
   if (S !== tok || S.phase !== 'anim') return;
   if (ev.some(e => e.t === 'hunterSelf')) {
     const own = me ? S.player : S.enemy, ownBoard = me ? 'playerBoard' : 'enemyBoard', k = getShip(own, 'hunter');
@@ -312,4 +315,19 @@ function finish(outcome, reason) {
   addLog('sys', reason);
   render();
   showResult(true);
+}
+
+/* 補給：挖到補給點 → 箱子空投動畫＋彈幕文字＋紀錄（單機／連線／多方共用）。e＝核心的 supplyGet 事件 */
+async function supplyUi(e, fast) {
+  const who = S.multi ? mName(e.who) : (e.who === S.me ? NV.t('event.013') : NV.t('event.014'));
+  const text = e.kind === 'repair' ? NV.t('event.023') : NV.t('event.022');
+  addLog('sys', e.kind === 'repair' ? NV.t('event.010', { p0: who, p1: e.fixed.length }) : e.skills.length ? NV.t('event.009', { p0: who }) : NV.t('event.025', { p0: who }));
+  render();
+  if (fast) return;
+  SFX.chime();
+  const fx = document.createElement('div'); fx.className = 'supply-fx'; fx.setAttribute('aria-hidden', 'true');
+  fx.innerHTML = `<div class="sf-box">${e.kind === 'repair' ? '🔧' : '⚙️'}📦</div><div class="sf-dm">${text}</div>`;
+  document.body.appendChild(fx);
+  await new Promise(r => setTimeout(r, 1800));
+  fx.remove();
 }

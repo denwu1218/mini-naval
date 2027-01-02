@@ -583,3 +583,20 @@ body.pvsmall .board-panel.zoomed .board-wrap{max-width:none}
   body.pvsmall .board-panel.zoomed .board-wrap{width:min(80dvh,90vw)}
 }
 @media (orientation:portrait){ body.pvsmall .board-panel.zoomed .board-wrap{width:min(92vw,80dvh)} }
+
+/* R7.5 補給空投動畫＋彈幕 */
+.supply-fx{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
+.supply-fx .sf-box{position:absolute;left:50%;top:-80px;font-size:54px;transform:translateX(-50%);animation:sfDrop 1.1s cubic-bezier(.3,.7,.4,1) forwards;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.supply-fx .sf-dm{position:absolute;top:32%;left:100%;white-space:nowrap;font-size:clamp(22px,5vw,40px);font-weight:800;color:#ffe08a;text-shadow:0 2px 0 #000,0 0 12px rgba(255,200,70,.7);animation:sfDm 1.7s linear .2s forwards}
+@keyframes sfDrop{0%{top:-80px;transform:translateX(-50%) rotate(-12deg)}70%{top:38%;transform:translateX(-50%) rotate(6deg)}85%{top:34%}100%{top:38%;transform:translateX(-50%) rotate(0);opacity:.0}}
+@keyframes sfDm{from{left:100%}to{left:-80%}}
+@media (prefers-reduced-motion:reduce){.supply-fx .sf-box{animation:none;top:38%;opacity:1}.supply-fx .sf-dm{animation:none;left:10%}}
+
+/* R7.5 必殺技按鈕：更顯眼、冷卻完畢閃動、次數小字 */
+.controls .btn.skill{font-weight:800;font-size:1.05em;padding:8px 14px;border:2px solid var(--brass);background:linear-gradient(180deg,rgba(227,171,74,.28),rgba(227,171,74,.10));color:#ffe9b0;box-shadow:0 0 10px rgba(227,171,74,.45)}
+.controls .btn.skill[aria-pressed=true]{background:var(--brass);color:#1a1205}
+.controls .btn.skill.ready{animation:skReady 1s ease-in-out 4}
+.sk-left{display:block;font-size:10px;font-weight:500;opacity:.85;line-height:1.2}
+.weapon .sk-left{display:inline;font-size:10px}
+@keyframes skReady{0%,100%{box-shadow:0 0 6px rgba(227,171,74,.4);transform:scale(1)}50%{box-shadow:0 0 22px rgba(255,220,120,.95);transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.controls .btn.skill.ready{animation:none;outline:3px solid #ffe08a}}
