@@ -18,14 +18,14 @@ let bad = 0; const ok = (n, c, x) => { console.log(c ? 'ok  ' : 'FAIL', n, c || 
   ok('冷卻中顯示首次可用回合（雷神之槌第 5、空襲第 6）', /雷神之槌：第 5 回合可用/.test(pl) && /空襲：第 6 回合可用/.test(pl), pl);
   // 第 5 回合：只有雷神之槌 ×2
   await goTurn(5); await p.waitForTimeout(100);
-  ok('第 5 回合出現雷神之槌 ×2', (await bar()).join() === '雷神之槌 ×2', await bar());
-  await p.click('#controls .btn.skill'); ok('按下後選取（標亮）', (await bar()).join() === '雷神之槌 ×2*' && (await p.evaluate(() => __t.getS().mode)) === 'hammer', await bar());
+  ok('第 5 回合出現雷神之槌 ×2', (await bar()).join() === '雷神之槌剩 2/2 次', await bar());
+  await p.click('#controls .btn.skill'); ok('按下後選取（標亮）', (await bar()).join() === '雷神之槌剩 2/2 次*' && (await p.evaluate(() => __t.getS().mode)) === 'hammer', await bar());
   await p.click('#controls .btn.skill'); ok('再按一次取消，回到普通攻擊', (await p.evaluate(() => __t.getS().mode)) === null);
   await p.click('#controls .btn.skill'); await attackFirstFree();
   const st = await p.evaluate(() => { const S = __t.getS(); return { n: S.player.sk.hammer.n, at: S.player.sk.hammer.at, turn: S.turn }; });
   ok('用過一次：次數 1、下次第 10 回合', st.n === 1 && st.at === 10, JSON.stringify(st));
   await goTurn(6); await p.waitForTimeout(100);
-  ok('第 6 回合：大錘冷卻中（只剩空襲按鈕）、顯示第 10 回合可用', (await bar()).join() === '空襲' && /雷神之槌：第 10 回合可用/.test((await pills()).join('|')), (await bar()).join() + (await pills()).join('|'));
+  ok('第 6 回合：大錘冷卻中（只剩空襲按鈕）、顯示第 10 回合可用', (await bar()).join() === '空襲剩 1/1 次' && /雷神之槌：第 10 回合可用/.test((await pills()).join('|')), (await bar()).join() + (await pills()).join('|'));
   // 第 8 回合：獵殺要先選取再按確認；攔截網立刻展開
   await goTurn(8); await p.waitForTimeout(100);
   const b8 = (await bar()).join(); ok('第 8 回合：空襲、獵殺、攔截網都可用', /空襲/.test(b8) && /自殺攻擊/.test(b8) && /攔截網/.test(b8), b8);

@@ -26,6 +26,14 @@ let bad = 0; const ok = (n, c, x) => { console.log(c ? 'ok  ' : 'FAIL', n, c || 
   await p.evaluate(() => { const S = __t.getS(); S.turn = 26; __t.startTurn && 0; });
   await p.evaluate(() => render && render());
   ok('核彈可用條件（單人戰役 5 起）', await p.evaluate(() => NV.core.game.nukeReady(__t.getS(), 0) !== undefined));
+  // 補給：藏在敵方海域的點，打中得補給（動畫＋彈幕＋紀錄）
+  await p.evaluate(() => { const S = __t.getS(); S.supply = [{ id: 1, def: 1, r: 9, c: 9 }]; S.supplyN = 1; S.player.sk.air.at = 30; S.phase = 'player'; S.mode = null; render(); });
+  await p.evaluate(() => __t.onTarget(9, 9));
+  await p.waitForSelector('.supply-fx', { timeout: 8000 }).catch(() => {});
+  ok('挖到補給：出現補給動畫與彈幕', await p.evaluate(() => !!document.querySelector('.supply-fx .sf-dm') || /挖到補給/.test(document.getElementById('log').textContent)));
+  await p.screenshot({ path: '/tmp/supply_fx.png' });
+  await p.waitForFunction(() => __t.getS().phase === 'player', null, { timeout: 20000 }).catch(() => {});
+  ok('挖到補給：有紀錄、補給點被移除', await p.evaluate(() => /挖到補給/.test(document.getElementById('log').textContent) && __t.getS().supply.length === 0));
   // 點開放大
   await p.click('.board-panel:nth-child(2) .board-wrap'); await p.waitForTimeout(200);
   ok('點我方圖放大', await p.evaluate(() => document.querySelectorAll('.board-panel')[1].classList.contains('zoomed')));

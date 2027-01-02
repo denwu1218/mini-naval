@@ -81,28 +81,50 @@ function runTicks(G, upTo) { const log = []; for (G.turn = 1; G.turn <= upTo; G.
   // 事件結束
   G.event.left = 1; const e2 = R.eventTick(G); ok('倒數到 0 就結束並發 eventEnd', e2.some(e => e.t === 'eventEnd') && G.event === null);
 }
-// 4. 補給空投：雙方各一項冷卻中的技能冷卻 −1；沒有冷卻中的技能就落空；不會早於現在
+// 4. 補給空投（新版）：雙方海域各藏 1～2 個看不見的點，打中對方海域上的點得補給（冷卻縮短／維修），留到被挖走
 {
-  let found = 0, symmetric = true, okTrim = true;
-  for (let seed = 1; seed < 600 && found < 10; seed++) {
+  let found = 0, cntOk = true, freeOk = true, noEvent = true, sync = true;
+  for (let seed = 1; seed < 800 && found < 12; seed++) {
     const G = mk(3, seed);
     for (G.turn = 1; G.turn <= 28; G.turn++) {
-      if (G.turn === 4) { G.sides.forEach(sd => { sd.sk.air.at = 9; sd.sk.hammer.at = 9; }); }   // 製造「冷卻中」
-      const snap = G.sides.map(sd => JSON.stringify(sd.sk)), ev = R.eventTick(G), s = ev.find(e => e.kind === 'supply');
-      if (!s) continue; found++;
-      if (s.res.length !== 2) symmetric = false;
-      s.res.forEach(x => {
-        const before = JSON.parse(snap[x.side]), after = G.sides[x.side].sk;
-        if (!x.skill) return;
-        if (after[x.skill].at !== Math.max(G.turn, before[x.skill].at - 1) || before[x.skill].at <= G.turn) okTrim = false;
-        Object.keys(after).filter(k => k !== x.skill).forEach(k => { if (after[k].at !== before[k].at) okTrim = false; });
-      });
-      if (G.event) okTrim = false;   // 瞬間事件，不留下進行中的事件
+      const ev = R.eventTick(G), e = ev.find(x => x.kind === 'supply');
+      if (!e) continue; found++;
+      [0, 1].forEach(i => { const n = G.supply.filter(x => x.def === i).length; if (n < 1 || n > 2) cntOk = false; G.supply.filter(x => x.def === i).forEach(x => { if (G.sides[i].map[x.r][x.c]) freeOk = false; }); });
+      if (G.event) noEvent = false;
+      const H = mk(3, seed); H.turn = G.turn; let e2; for (let t = 1; t <= G.turn; t++) { H.turn = t; const v = R.eventTick(H).find(x => x.kind === 'supply'); if (v) e2 = v; }
+      if (JSON.stringify(H.supply) !== JSON.stringify(G.supply)) sync = false;
+      break;
     }
   }
-  ok('補給空投出現過', found > 0, found); ok('雙方各有一筆結果', symmetric); ok('只縮短被選中那一項 1 回合、不會早於現在', okTrim);
-  const G = mk(3, 5); G.turn = 1; G.evLast = null; const none = [0, 1].every(i => Object.values(G.sides[i].sk).every(s => s.at <= 99));
-  ok('（健全性）冷卻資料格式正確', none);
+  ok('補給空投出現過', found > 0, found); ok('雙方海域各 1～2 個點', cntOk); ok('點都在未打過的格子上', freeOk); ok('瞬間事件不留進行中的事件', noEvent); ok('同種子同回合結果相同', sync);
+  // 挖到：冷卻縮短
+  const G = mk(3, 7); G.supply = [{ id: 1, def: 1, r: 2, c: 2 }]; G.supplyN = 1;
+  G.sides[0].sk.air.at = 9; G.sides[0].sk.hammer.at = 12; G.turn = 3;
+  const cl = R.claimSupply(G, 0, 1, [[2, 2], [2, 3]]);
+  ok('打到點：得到一筆補給並移除該點', cl.length === 1 && G.supply.length === 0 && cl[0].who === 0);
+  // 沒打到（點在別格）、或點在自己海域（def 不同）不會觸發
+  const H = mk(3, 7); H.supply = [{ id: 1, def: 1, r: 2, c: 2 }, { id: 2, def: 0, r: 5, c: 5 }];
+  ok('打不到／打自己海域的點不觸發', R.claimSupply(H, 0, 1, [[0, 0], [5, 5]]).length === 0 && H.supply.length === 2);
+  // 維修：受傷船艦最多恢復 2 單位；沒有受傷船艦改為冷卻縮短
+  let rep = 0, trimFallback = 0, trimOk = 0, bad = 0;
+  for (let id = 1; id <= 200; id++) {
+    const g = mk(3, 40 + (id % 7)); g.turn = 3; g.supply = [{ id, def: 1, r: 0, c: 0 }];
+    const me = g.sides[0], dead = [];
+    if (id % 2) { const sh = me.ships.find(s => s.key !== 'sub' && s.size >= 3); me.map[sh.cells[0][0]][sh.cells[0][1]] = 2; sh.hits = 1; me.map[sh.cells[1][0]][sh.cells[1][1]] = 2; sh.hits = 2; me.sk.air.at = 20; }
+    else me.sk.air.at = 20;
+    const before = me.ships.reduce((t, s) => t + s.hits, 0), e = R.claimSupply(g, 0, 1, [[0, 0]])[0];
+    if (!e) { bad++; continue; }
+    const after = me.ships.reduce((t, s) => t + s.hits, 0);
+    if (e.kind === 'repair') { rep++; if (!(e.fixed.length >= 1 && e.fixed.length <= 2 && before - after === e.fixed.length)) bad++; }
+    else { if (id % 2 === 0) trimFallback++; if (e.skills.includes('air') && me.sk.air.at === 19) trimOk++; }
+  }
+  ok('維修：受傷格恢復 1～2 格', rep > 20 && bad === 0, JSON.stringify({ rep, bad }));
+  ok('沒有受傷船艦時一定是冷卻縮短', trimFallback === 100, trimFallback);
+  ok('冷卻縮短：冷卻中的技能 −1', trimOk > 50, trimOk);
+  // 潛航中的潛艇可被維修
+  const g2 = mk(3, 9); g2.turn = 3; const su = g2.sides[0].ships.find(s => s.key === 'sub'); su.hits = 1; su.dived = true; g2.sides[0].ghost = [0]; g2.sides[0].map[0][0] = 2;
+  const us = R.claimSupply(Object.assign(g2, { supply: [{ id: 3, def: 1, r: 0, c: 0 }] }), 0, 1, [[0, 0]]);
+  ok('補給事件回傳 supplyGet', us.length === 1 && us[0].t === 'supplyGet');
 }
 // 5. 風暴：普通攻擊偏移 1 格（上下左右）、偏到場外留原格、技能不偏移、回放（roll.dr）結果相同
 {

@@ -2,7 +2,7 @@
    策略：第一次連網時把全部檔案存起來；之後一律先用存好的（離線可玩）。
    有新版本時（VERSION 不同）：背景下載新檔，下次開啟遊戲就換新。
    影片需要支援 Range 請求（拖曳／播放），所以這裡自己切片回應 206。 */
-const VERSION = 'd67278a0974e';
+const VERSION = 'f9ee73a9fc67';
 const CACHE = 'mini-naval-' + VERSION;
 const FILES = [
  "./",
