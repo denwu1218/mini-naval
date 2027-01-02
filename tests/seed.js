@@ -9,13 +9,12 @@ async function play(b,q,anim){
  const info=await p.evaluate(()=>{const S=__t.getS();return{seed:S.seed,k:S.layoutN,P:JSON.stringify(S.player.ships.map(s=>s.cells)),E:JSON.stringify(S.enemy.ships.map(s=>s.cells))}});
  await p.click('text=開始戰鬥');
  for(let i=0;i<12;i++){
-  await p.waitForFunction(()=>['player','menu','over'].includes(__t.getS().phase),null,{timeout:30000});
-  if((await p.evaluate(()=>__t.getS().phase))==='menu'){await p.click('#dialog .opt:not([disabled])');await p.waitForTimeout(100)}
+  await p.waitForFunction(()=>['player','over'].includes(__t.getS().phase),null,{timeout:30000});
   if((await p.evaluate(()=>__t.getS().phase))!=='player')continue;
   const idx=await p.evaluate(()=>{const S=__t.getS(),n=S.enemy.map.length;for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!S.enemy.map[r][c])return r*n+c;return -1});
   await p.hover(`#enemyBoard .cell >> nth=${idx}`);await p.click(`#enemyBoard .cell >> nth=${idx}`);
  }
- await p.waitForFunction(()=>['player','menu','over'].includes(__t.getS().phase),null,{timeout:30000});
+ await p.waitForFunction(()=>['player','over'].includes(__t.getS().phase),null,{timeout:30000});
  info.me=await p.evaluate(()=>JSON.stringify(__t.getS().player.map));info.foe=await p.evaluate(()=>JSON.stringify(__t.getS().enemy.map));
  info.sunkP=await p.evaluate(()=>__t.getS().player.ships.map(s=>s.hits).join());
  await p.context().close();return{info,errs}}

@@ -149,6 +149,14 @@ const CV = (() => {
         flameCell(c, x, y, w, h, calm() ? 0 : t, (r * 7 + q * 3) % 6.28, cl.contains('wreck'));
         if (!calm()) burning = true;
       }
+      if (cl.contains('fog')) {   // 濃霧：灰白半透明＋幾團霧氣（我方棋盤較淡，自己的艦艇仍看得到）
+        c.fillStyle = st && !st.isEnemy ? 'rgba(200,214,228,.42)' : 'rgba(200,214,228,.66)'; c.fillRect(x, y, w, h);
+        for (let k = 0; k < 3; k++) {
+          const px = x + w * (0.2 + ((r * 5 + q * 3 + k * 4) % 7) / 10), py = y + h * (0.25 + ((r * 3 + q * 7 + k * 2) % 6) / 9), pr = w * (0.38 + k * 0.08);
+          const fg = c.createRadialGradient(px, py, 0, px, py, pr); fg.addColorStop(0, 'rgba(255,255,255,.55)'); fg.addColorStop(1, 'rgba(255,255,255,0)');
+          c.fillStyle = fg; c.fillRect(x, y, w, h);
+        }
+      }
       if (cl.contains('sn')) { c.lineWidth = 2; c.strokeStyle = 'rgba(255,170,60,.85)'; c.strokeRect(x + 1, y + 1, w - 2, h - 2); }
       if (cl.contains('preview')) {
         const spent = cl.contains('spent'), ctr = cl.contains('center');

@@ -2,6 +2,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), cp = require('child_process'), http = require('http'), path = require('path');
 const SRC = path.join(__dirname, '..'), TMP = '/tmp/pwa_site';
 cp.execSync(`rm -rf ${TMP} && mkdir -p ${TMP} && cd ${SRC} && cp -r index.html manifest.webmanifest sw.js assets css data icons js locales tools ${TMP}/`);
+fs.writeFileSync(TMP + '/.gitignore', 'x');   // 模擬 repo 裡有 dotfile：不可進快取清單
 cp.execSync(`python3 ${TMP}/tools/make_pwa.py`);
 const mime = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', webmanifest: 'application/manifest+json' };
 const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); if (u.endsWith('/')) u += 'index.html'; const f = path.join(TMP, u);
@@ -19,6 +20,8 @@ let bad = 0; const ok = (n, c, x) => { console.log(c ? 'ok  ' : 'FAIL', n, x ===
   await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 20000 });
   const want = JSON.parse(fs.readFileSync(TMP + '/sw.js', 'utf8').match(/const FILES = (\[[\s\S]*?\]);/)[1]).length;
   const info = await p.evaluate(async () => { const ks = await caches.keys(); const c = await caches.open(ks[0]); return { ks, n: (await c.keys()).length }; });
+  const lst = JSON.parse(fs.readFileSync(TMP + '/sw.js', 'utf8').match(/const FILES = (\[[\s\S]*?\]);/)[1]);
+  ok('預快取清單不含 dotfile（GitHub Pages 會 404）', !lst.some(f => f.split('/').some(x => x.startsWith('.') && x !== '.')));
   ok('快取檔案數 = 清單數', info.n === want, info.n + '/' + want);
   await ctx.setOffline(true); await p.reload(); await p.waitForFunction(() => window.NV && document.querySelector('.cell'), null, { timeout: 15000 });
   ok('離線重新整理後遊戲畫面出現', true);

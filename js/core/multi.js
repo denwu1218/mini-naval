@@ -4,7 +4,7 @@
    · 每格耐久 2（G.cellHp）：第一下變色（map 值 3＝受損），第二下才算命中。舊 1v1 戰役仍是耐久 1。
    · 沒有回合上限：全隊艦艇被打光的陣營淘汰；只剩一隊還有人活著就獲勝。行動數超過上限則比存活艦艇。
    · 出手順序是「隊伍交錯」：2v2 → A1, B1, A2, B2, …；淘汰者自動跳過。
-   · 每個陣營在自己的第 5、10、15… 次行動可以發動必殺技／攔截網（rules.multi.skillEvery）。
+   · 必殺技／攔截網用冷卻制（data/skills.js 的 first／cd／max；回合＝該陣營自己的第幾次行動）。
    · 一次性核彈：自己的第 25 次行動起、核子潛艇還活著、整場只能用一次；可選任一敵人、5×5 範圍、不會被攔截。
    · 最後一擊：盟友被淘汰的當下，每位還活著的盟友立刻對「隨機一個敵人」發動一次遠距攻擊（隨機 5 格直線，打不出 5 格就 4 格）。
    · 敗者福利（連戰時用）：上一局輸的陣營在下一局開打前，對勝方各打一次隨機 5 格直線（bonusStrike）。
@@ -24,11 +24,11 @@
   M.newGame = function (o) {
     const camp = NV.data.campaigns[o.camp], rules = NV.data.rules, teams = o.teams || [0, 1];
     const G = {
-      camp: o.camp, cfg: camp, n: camp.n, rules, multi: true, cellHp: rules.multi.cellHp,
+      up: null, camp: o.camp, cfg: camp, n: camp.n, rules, multi: true, cellHp: rules.multi.cellHp,
       fleet: camp.fleet.map(k => ({ key: k, size: NV.data.ships[k].size })),
       seed: o.seed, rng: C.makeRng(), pvp: false, me: o.me | 0, first: 0, layoutN: 0,
       teams: teams.slice(), kinds: o.kinds || teams.map((_, i) => i === 0 ? 'human' : 'ai'),
-      order: interleave(teams), turn: 1, actions: 0, phase: 'play', mode: null, dir: 'h', result: null, sides: [],
+      order: interleave(teams), turn: 1, actions: 0, event: null, evLast: null, phase: 'play', mode: null, dir: 'h', result: null, sides: [],
     };
     teams.forEach((t, i) => G.sides.push(initSide(G, i, 900 + i)));
     G.rng.seed(C.hashSeed(G.seed, 7777));
@@ -52,21 +52,11 @@
   M.start = G => { if (G.phase !== 'setup') return []; G.rng.seed(C.hashSeed(G.seed, 7777)); G.phase = 'play'; return [{ t: 'next', actor: G.actor, turn: G.turn }]; };
   M.alive = G => G.sides.map((s, i) => i).filter(i => !G.sides[i].eliminated);
   M.enemiesOf = (G, who) => M.alive(G).filter(i => G.sides[i].team !== G.sides[who].team);
-  /* 這一次行動可不可以用必殺技／攔截網 */
-  M.isSkillAction = (G, who) => (G.sides[who].acts + 1) % G.rules.multi.skillEvery === 0;
-  M.skillOptions = (G, who) => {
-    if (!M.isSkillAction(G, who)) return [];
-    const me = G.sides[who], o = [];
-    if (R.okShip(me, 'carrier')) o.push('air');
-    if (R.okShip(me, 'battleship')) o.push('hammer');
-    if (R.okShip(me, 'hunter') && M.enemiesOf(G, who).some(e => R.suicideTargets(G.sides[e]).length)) o.push('hunter');
-    if (R.okShip(me, 'interceptor') && !me.shield) o.push('shield');
-    return o;
-  };
+  /* 這一次行動可以用的必殺技／攔截網（冷卻完畢、次數沒用完、來源艦還活著；獵殺要至少一位敵人有可自爆攻擊的目標） */
+  M.skillOptions = (G, who) => R.skillOptions(G, who, M.enemiesOf(G, who).map(i => G.sides[i]));
   M.deployShield = (G, who) => {
-    const me = G.sides[who];
-    if (G.result || G.actor !== who || !M.isSkillAction(G, who) || !R.okShip(me, 'interceptor') || me.shield) return [];
-    me.shield = true; return [{ t: 'shield', side: who }];
+    if (G.result || G.actor !== who || !M.skillOptions(G, who).includes('shield')) return [];
+    G.sides[who].shield = true; R.useSkill(G, who, 'shield'); return [{ t: 'shield', side: who }];
   };
   /* 命令檢查：回傳 null＝合法，否則是原因代碼 */
   M.validate = (G, who, cmd) => {
@@ -80,7 +70,8 @@
     if (mode === 'hunter') return R.suicideTargets(def).length ? null : 'noTarget';
     const cells = R.pattern(G, mode, cmd.dir || 'h', cmd.r, cmd.c);
     if (!cells.length || (cmd.r | 0) !== cmd.r || (cmd.c | 0) !== cmd.c) return 'badCell';
-    return cells.some(([a, b]) => fresh(def.map[a][b])) ? null : 'attacked';
+    if (cells.some(([a, b]) => fresh(def.map[a][b]) && !R.fogged(G, cmd.target, a, b))) return null;
+    return cells.some(([a, b]) => fresh(def.map[a][b])) ? 'fog' : 'attacked';
   };
   /* 一次性核彈：自己的第 25 次行動起、核子潛艇還活著、還沒用過 */
   M.nukeReady = (G, who) => { const s = G.sides[who]; return !s.eliminated && !s.nukeUsed && s.acts + 1 >= G.rules.multi.nukeAt && R.okShip(s, 'sub'); };
@@ -92,7 +83,7 @@
       const def = G.sides[cmd.target], cells = nukeCells(G, cmd.r, cmd.c);
       G.sides[who].nukeUsed = true; def.lastAttacker = who; G.sides[cmd.target].lastAttacker = who;
       const keep = G.cellHp; G.cellHp = 1;            // 核爆不看耐久：範圍內的艦艇格全部直接炸毀
-      const res = R.fire(G, def, cells); G.cellHp = keep;
+      const res = R.fire(G, def, cells, 99); G.cellHp = keep;
       const ev = [{ t: 'nuke', who, def: cmd.target, r: cmd.r, c: cmd.c, cells, res }];
       C.game.checkDive(G, cmd.target, (G.rng.next() * 2147483647) | 0, ev);
       return ev.concat(M.after(G, who));
@@ -131,14 +122,14 @@
       return ev.concat(finish(G, { winTeam: tie ? null : sc[0][0], code: 'actionCap', scores: sc }));
     }
     // 下一位（跳過淘汰者）；繞回順序起點就是新的一輪
-    let pos = G.pos;
+    let pos = G.pos; const evTick = [];
     for (let k = 0; k < G.order.length; k++) {
       pos = (pos + 1) % G.order.length;
-      if (pos === 0) G.turn++;
+      if (pos === 0) { G.turn++; evTick.push(...R.eventTick(G)); }   // 新的一輪：事件倒數／結束／新事件
       if (!G.sides[G.order[pos]].eliminated) break;
     }
     G.pos = pos; G.actor = G.order[pos]; G.mode = null; G.phase = 'play';
-    ev.push({ t: 'next', actor: G.actor, turn: G.turn });
+    ev.push(...evTick, { t: 'next', actor: G.actor, turn: G.turn });
     return ev;
   };
   /* 最後一擊：from 淘汰後，盟友 who 對隨機一個敵人發動一次遠距攻擊（隨機 5 格直線、都還沒點過；沒有就 4 格） */
@@ -182,8 +173,9 @@
     }
     // 讓舊的 AI 函式看到「受損格＝還沒打」的盤面
     const view = Object.create(G); view.sides = G.sides.slice(); view.sides[tgt] = { ...def, map: def.map.map(r => r.map(v => v === 3 ? 0 : v)) };
-    if (M.isSkillAction(G, who)) {
-      const sk = R.aiSkill(view, who, tgt);
+    const avail = M.skillOptions(G, who);
+    if (avail.length && G.rng.next() < G.rules.aiSkillUse) {
+      const sk = R.aiSkill(view, who, tgt, avail);
       if (sk && sk.mode === 'shield') return { shield: true, ...M.aiPlan2(G, who, view, tgt) };
       if (sk && sk.mode === 'hunter') return { target: tgt, mode: 'hunter' };
       if (sk) return { target: tgt, mode: sk.mode, dir: sk.dir, r: sk.r, c: sk.c };
@@ -192,7 +184,7 @@
   };
   M.aiPlan2 = (G, who, view, tgt) => {
     const def = G.sides[tgt], dmg = [];
-    for (let r = 0; r < G.n; r++) for (let c = 0; c < G.n; c++) if (def.map[r][c] === 3 && R.shipAt(def, r, c) && !R.shipAt(def, r, c).s.sunk) dmg.push([r, c]);
+    for (let r = 0; r < G.n; r++) for (let c = 0; c < G.n; c++) if (def.map[r][c] === 3 && R.shipAt(def, r, c) && !R.shipAt(def, r, c).s.sunk && !R.fogged(G, tgt, r, c)) dmg.push([r, c]);
     if (dmg.length && G.rng.next() < 0.7) { const [r, c] = dmg[G.rng.int(dmg.length)]; return { target: tgt, r, c }; }
     const [r, c] = R.aiNormal(view, tgt);
     return { target: tgt, r, c };
@@ -201,11 +193,15 @@
   M.aiAct = (G, who) => {
     const p = M.aiPlan(G, who), ev = [];
     if (p.shield) { ev.push(...M.deployShield(G, who)); delete p.shield; }
+    if (!p.nuke && M.validate(G, who, p) === 'fog') {   // 技能範圍全在霧裡：改打普通攻擊
+      const def = G.sides[p.target], view = Object.create(G); view.sides = G.sides.slice(); view.sides[p.target] = { ...def, map: def.map.map(r => r.map(v => v === 3 ? 0 : v)) };
+      Object.assign(p, M.aiPlan2(G, who, view, p.target)); delete p.mode; delete p.dir;
+    }
     return ev.concat(M.act(G, who, p));
   };
   M.hash = G => {
-    const side = d => d.map.map(r => r.join('')).join('/') + '|' + (d.shield ? 1 : 0) + '|' + (d.eliminated ? 1 : 0) + '|' + (d.ghost || []).join(',') + '|' + d.ships.map(s => s.key + ':' + s.cells.map(x => x.join(',')).join(';') + ':' + s.hits + (s.sunk ? 'S' : '') + (s.dived ? 'D' : '')).sort().join('&');
-    const s = [G.turn, G.actor, G.actions, G.sides.map(s => (s.nukeUsed ? 1 : 0) + ':' + s.acts).join(), G.rng.a, G.rng.count, ...G.sides.map(side)].join('#');
+    const side = d => d.map.map(r => r.join('')).join('/') + '|' + (d.shield ? 1 : 0) + '|' + C.game.skStr(d) + '|' + (d.eliminated ? 1 : 0) + '|' + (d.ghost || []).join(',') + '|' + d.ships.map(s => s.key + ':' + s.cells.map(x => x.join(',')).join(';') + ':' + s.hits + (s.sunk ? 'S' : '') + (s.dived ? 'D' : '')).sort().join('&');
+    const s = [G.turn, G.actor, G.actions, G.sides.map(s => (s.nukeUsed ? 1 : 0) + ':' + s.acts).join(), G.rng.a, G.rng.count, R.evStr(G), G.evLast, ...G.sides.map(side)].join('#');
     let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h.toString(16);
   };

@@ -91,7 +91,7 @@ function openPvp() {
   if (S && S.pvp) return pvpPanel();
   if (!S || !['setup', 'over', 'player'].includes(S.phase)) { toast(NV.t('pvp.004'), 'info'); return; }
   const d = $('dialog'); d.classList.add('assets');
-  d.innerHTML = NV.t('pvp.006', { p0: CAMPS.map((c, i) => i < PVP_MIN_CAMP ? '' : NV.t('pvp.005', { p0: i, p1: i === pvpCampSel, p2: i + 1, p3: c.n, p4: c.n })).join('') });
+  d.innerHTML = NV.t('pvp.006', { p0: CAMPS.map((c, i) => i < PVP_MIN_CAMP || i > PVP_MAX_CAMP ? '' : NV.t('pvp.005', { p0: i, p1: i === pvpCampSel, p2: i + 1, p3: c.n, p4: c.n })).join('') });
   d.querySelectorAll('[data-pc]').forEach(b => b.addEventListener('click', () => { pvpCampSel = +b.dataset.pc; d.querySelectorAll('[data-pc]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.pc === pvpCampSel)); }));
   $('aClose').addEventListener('click', closeModal);
   $('pvpHost').addEventListener('click', pvpHost);
@@ -164,6 +164,7 @@ function pvpAttach(c) {
 function pvpNew(camp, role, match) {
   newGame(camp);
   const m = match || { wins: { host: 0, guest: 0 }, game: 1, first: 'host', over: null, epoch: 0, bonus: null };
+  CG.setUp(S, null);   // 連線對戰不套用單機升級
   S.pvp = { role, match: m, ready: false, opReady: false, started: false, busy: false, busyAt: 0, q: [], room: '', actedTurn: 0, lastFoeTurn: 0 };
   refreshBrand();
   addLog('sys', NV.t('pvp.031', { p0: m.game, p1: role === 'host' ? NV.t('pvp.027') : NV.t('pvp.028'), p2: pvpIFirst() ? NV.t('pvp.029') : NV.t('pvp.030') }));
@@ -200,7 +201,7 @@ function pvpRecv(m, fromPending) {
   }
   if (m.t === 'init') {
     const k = m.camp | 0;
-    if (k < PVP_MIN_CAMP || k >= CAMPS.length || (S.pvp && S.pvp.role === 'host')) return;
+    if (k < PVP_MIN_CAMP || k > PVP_MAX_CAMP || k >= CAMPS.length || (S.pvp && S.pvp.role === 'host')) return;
     if (S.pvp && S.pvp.role === 'guest') return;   // 重複 init 不可把進行中的對局重置
     pvpNew(k, 'guest'); closeModal(); toast(NV.t('pvp.034'), 'info'); return;
   }
@@ -216,7 +217,7 @@ function pvpRecv(m, fromPending) {
     P.opSeed = m.seed | 0;   // 重複 ready 不可覆寫敵艦隊並清空已攻擊地圖
     const ok = Array.isArray(m.fleet) && m.fleet.length === FLEET.length && m.fleet.every(f => SHIPS[f.key] && Array.isArray(f.cells) && f.cells.length === SHIPS[f.key].size && f.cells.every(x => Array.isArray(x) && x[0] >= 0 && x[0] < N && x[1] >= 0 && x[1] < N));
     if (!ok) return toast(NV.t('pvp.035'), 'info');
-    S.enemy = { ships: m.fleet.map(f => ({ ...SHIPS[f.key], h: !!f.h, cells: f.cells.map(x => [x[0] | 0, x[1] | 0]), hits: 0, sunk: false })), map: Array.from({ length: N }, () => Array(N).fill(0)), shield: false, radar: [], ghost: [] };
+    S.enemy = { ships: m.fleet.map(f => ({ ...SHIPS[f.key], h: !!f.h, cells: f.cells.map(x => [x[0] | 0, x[1] | 0]), hits: 0, sunk: false })), map: Array.from({ length: N }, () => Array(N).fill(0)), shield: false, radar: [], ghost: [], sk: NV.core.rules.newSk() };
     P.opReady = true; addLog('sys', NV.t('pvp.036')); render(); pvpBegin();
   } else if (m.t === 'atk' || m.t === 'shield') { P.q.push(m); pvpPump(); }
   else if (m.t === 'rematch') {
@@ -307,7 +308,7 @@ function pvpPump() {
   const m = P.q.shift();
   if (m.t === 'shield') {
     if (S.enemy.shield) return pvpPump();   // 重複的攔截網訊息不要再卡 1.1 秒
-    P.busy = true; P.busyAt = Date.now(); S.enemy.shield = true; render(); shieldFx('enemyBoard'); toast(NV.t('pvp.052')); addLog('foe', NV.t('pvp.053'));
+    P.busy = true; P.busyAt = Date.now(); S.enemy.shield = true; NV.core.rules.useSkill(S, 1 - S.me, 'shield'); render(); shieldFx('enemyBoard'); toast(NV.t('pvp.052')); addLog('foe', NV.t('pvp.053'));
     return later(() => { P.busy = false; pvpPump(); }, 1100);
   }
   if (m.turn && m.turn <= (P.lastFoeTurn || 0)) return pvpPump();   // 同回合重複攻擊只執行一次

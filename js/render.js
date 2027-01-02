@@ -70,7 +70,7 @@ function paintBoard(id, side, isEnemy) {
   if (isEnemy && S.phase === 'player' && S.mode && previewAt) {
     pattern(S.mode, S.dir, previewAt[0], previewAt[1]).forEach(([a, b]) => prev.set(a * N + b, a === previewAt[0] && b === previewAt[1]));
   }
-  const rd = new Map();
+  const di = S.sides.indexOf(side), rd = new Map();
   if (isEnemy) (side.radar || []).forEach(([a, b, h]) => rd.set(a * N + b, h));
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
     const b = el._cells[r][c], cls = ['cell'];
@@ -79,12 +79,14 @@ function paintBoard(id, side, isEnemy) {
     if (v === 1) cls.push('miss');
     if (v === 3) cls.push('dmg');
     if (v === 2) { cls.push('hit'); if (at && at.s.sunk) cls.push('wreck'); }
-    if (prev.has(r * N + c)) { cls.push('preview'); if (prev.get(r * N + c)) cls.push('center'); if (v) cls.push('spent'); }
+    if (prev.has(r * N + c)) { cls.push('preview'); if (prev.get(r * N + c)) cls.push('center'); if (v && v !== 3) cls.push('spent'); }
     if (rd.has(r * N + c) && !v) cls.push(rd.get(r * N + c) ? 'rd-ship' : 'rd-empty');
+    if (NV.core.rules.fogged(S, di, r, c)) cls.push('fog');
     if (isEnemy && S.sonar && r >= S.sonar[0] && r < S.sonar[0] + 5 && c >= S.sonar[1] && c < S.sonar[1] + 5) cls.push('sn');
     b.className = cls.join(' ');
     let state = v === 3 ? NV.t('multi.045') : v === 1 ? NV.t('render.001') : v === 2 ? (at && at.s.sunk ? NV.t('render.002') : NV.t('render.003')) : '';
     if (at && !isEnemy) state = NV.t('render.004', { p0: at.s.name }) + state;
+    if (cls.includes('fog')) state += NV.t('event.018');
     b.setAttribute('aria-label', coord(r, c) + state);
   }
   if (isEnemy) { el.classList.toggle('armed', S.phase === 'player'); }
@@ -115,10 +117,14 @@ function flash(id, cells, side, big) {
 function render() {
   $('turnNum').textContent = String(S.turn).padStart(2, '0');
   document.body.classList.toggle('multi', !!S.multi);
-  $('turnOf').textContent = S.multi ? NV.t('multi.044', { p0: S.sides[S.me].acts }) : '/ ' + LAST;
+  const small = !S.multi && S.phase !== 'setup';   // R7.4：開戰後敵方海域放大、我方海域縮小（點我方海域可放大查看）
+  document.body.classList.toggle('pvsmall', small);
+  if (!small) setPZoom(false);
+  renderEventBadge();
+  $('turnOf').textContent = S.multi ? NV.t('multi.044', { p0: S.sides[S.me].acts }) : '/ ' + (isFinite(LAST) ? LAST : '∞');
   const tr = $('track');
   if (S.multi) { /* 多方模式沒有回合進度條 */ } else {
-  if (!tr.children.length) for (let i = 1; i <= LAST; i++) tr.appendChild(Object.assign(document.createElement('div'), { className: 'tick', textContent: i }));
+  if (!tr.children.length && isFinite(LAST)) for (let i = 1; i <= LAST; i++) tr.appendChild(Object.assign(document.createElement('div'), { className: 'tick', textContent: i }));
   [...tr.children].forEach((t, i) => {
     const n = i + 1, cls = ['tick'];
     if (SKILL_TURNS.includes(n)) cls.push('skill');
@@ -153,16 +159,23 @@ function render() {
   } else if (S.multi) {
     mStatus(msg, btn, pill);
   } else if (S.phase === 'player') {
-    if (S.mode) {
+    if (S.mode === 'hunter') {
+      msg.innerHTML = NV.t('skill.003'); pill(SKILLS.hunter.name); btn(NV.t('skill.004'), fireHunter, true); btn(NV.t('skill.006'), () => chooseSkill(null));
+    } else if (S.mode === 'nuke') {
+      msg.innerHTML = NV.t('multi.020'); pill('☢'); btn(NV.t('skill.006'), () => chooseSkill(null));
+    } else if (S.mode) {
       const m = SKILLS[S.mode];
       msg.innerHTML = NV.t('render.015', { p0: m.name, p1: S.mode === 'hammer' ? NV.t('render.014') : '' });
       pill(m.name);
       if (S.mode === 'hammer') btn(S.dir === 'h' ? NV.t('render.016') : NV.t('render.017'), toggleDir);
+      btn(NV.t('skill.006'), () => chooseSkill(null));   // 取消必殺技，回到普通攻擊
     } else {
       msg.innerHTML = NV.t('render.018');
       pill(NV.t('render.019'), true);
       if (okShip(S.player, 'interceptor') && S.player.shield) pill(NV.t('render.020'));
     }
+    skillBar(S.player, S.turn, CG.skillOptions(S), S.mode, chooseSkill, btn, pill, false);
+    if (!S.pvp && !S.multi && CG.nukeReady(S, S.me) && S.mode !== 'nuke') btn(NV.t('multi.021'), () => { S.mode = 'nuke'; previewAt = null; render(); });
     if (CAMPS[S.camp].radar && !S.pvp && S.turn <= RADAR_UNTIL && !S.radarUsed) btn(NV.t('render.021', { p0: RADAR_UNTIL }), useRadar);
   } else if (S.phase === 'anim') {
     msg.innerHTML = S.animOwner === 'me' ? NV.t('render.022') : NV.t('render.023');
@@ -172,8 +185,6 @@ function render() {
     msg.innerHTML = NV.t('render.026', { p0: S.turn });
   } else if (S.phase === 'settle') {
     msg.innerHTML = S.turn >= LAST && alive(S.player).length && alive(S.enemy).length ? NV.t('render.027', { p0: LAST }) : NV.t('render.028');
-  } else if (S.phase === 'menu') {
-    msg.innerHTML = NV.t('render.029', { p0: S.turn });
   } else if (S.phase === 'over' && S.result) {
     const t = { win: NV.t('render.030'), lose: NV.t('render.031'), draw: NV.t('render.032') }[S.result.outcome];
     msg.innerHTML = NV.t('render.033', { p0: t });
@@ -194,6 +205,26 @@ function render() {
   $('log').innerHTML = S.log.map(l => `<li><span class="t">${l.t}</span><span class="${l.k}">${l.text}</span></li>`).join('');
   if (S.multi) mRenderThumbs(); else if ($('thumbs')) $('thumbs').innerHTML = '';
 }
+/* 上方列的技能按鈕：可用的做成按鈕（選中者標亮、再按取消，括號是剩餘次數）；冷卻中的顯示「第 N 回合可用」；用完或來源艦沉了就不顯示 */
+function skillBar(side, t, avail, cur, pick, btn, pill, multi) {
+  Object.entries(NV.data.skills).forEach(([k, d]) => {
+    const sk = SKILLS[k], st = side.sk && side.sk[k];
+    if (!st || !okShip(side, d.ship) || st.n >= NV.core.rules.skMax(side, k)) return;
+    if (k === 'shield' && side.shield) return;
+    if (avail.includes(k)) {
+      const mx = NV.core.rules.skMax(side, k), left = mx - st.n, b = btn(sk.name + (mx > 1 ? ' ×' + left : ''), () => pick(k), cur === k);
+      b.classList.add('skill'); b.setAttribute('aria-pressed', String(cur === k)); b.title = sk.desc;
+    } else if (st.at > t) pill(multi ? NV.t('skill.002', { p0: sk.name, p1: st.at }) : NV.t('skill.001', { p0: sk.name, p1: st.at }));
+  });
+}
+/* 進行中的隨機事件：回合旁邊的小標籤＋整個頁面的氣氛（濃霧／風暴） */
+function renderEventBadge() {
+  const eb = $('evBadge'), e = S.event, root = document.documentElement;
+  ['fog', 'storm'].forEach(k => root.classList.toggle('ev-' + k, !!e && e.kind === k));
+  if (!e) { eb.hidden = true; return; }
+  const d = NV.data.events.kinds[e.kind];
+  eb.hidden = false; eb.textContent = NV.t('event.012', { p0: NV.t(d.name), p1: e.left }); eb.title = NV.t(d.desc);
+}
 function toggleDir() {
   if (S.mode !== 'hammer') return;
   S.dir = S.dir === 'h' ? 'v' : 'h';
@@ -201,9 +232,25 @@ function toggleDir() {
 }
 document.addEventListener('keydown', e => {
   if ((e.key === 'r' || e.key === 'R') && S && S.phase === 'player' && S.mode === 'hammer') toggleDir();
+  if (e.key === 'Escape' && S && S.phase === 'player' && S.mode && !S.multi) chooseSkill(null);
 });
 function addLog(k, text) {
   const t = S.phase === 'setup' ? NV.t('render.045') : `R${String(S.turn).padStart(2, '0')}`;
   S.log.unshift({ k, text, t });
   if (S.log.length > 60) S.log.pop();
 }
+
+/* 我方海域縮小時：點一下放大到畫面中央，再點（或按 Esc、點背景）收回 */
+function setPZoom(on) {
+  const panel = document.querySelectorAll('.board-panel')[1]; if (!panel) return;
+  let bg = $('pzoomBg');
+  if (!bg) { bg = document.createElement('div'); bg.id = 'pzoomBg'; bg.hidden = true; bg.addEventListener('click', () => setPZoom(false)); document.body.appendChild(bg); }
+  on = !!on && document.body.classList.contains('pvsmall');
+  panel.classList.toggle('zoomed', on); bg.hidden = !on;
+}
+document.addEventListener('click', e => {
+  const panel = e.target.closest && e.target.closest('.board-panel');
+  if (!panel || panel !== document.querySelectorAll('.board-panel')[1] || !document.body.classList.contains('pvsmall')) return;
+  setPZoom(!panel.classList.contains('zoomed'));
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setPZoom(false); });

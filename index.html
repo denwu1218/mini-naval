@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title data-i18n="html.title">迷你海戰</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="迷你海戰是一款網頁版海軍棋（海戰棋、Battleship）闖關遊戲，共四場戰役，地圖由 6×6 逐步擴張到 10×10。每勝一場就解鎖新船（攔截艦、神風潛艇）與新功能（雷達），也可與朋友連線對戰，與電腦輪流開火，可發動空襲、雷神之槌等必殺技，最終回合存活的核子潛艇會發射核彈，通關後出現勝利獎盃。背景音樂為自訂 MIDI 弦樂與合成銅管配樂。必殺技發動前有指揮官登場畫面、警報聲與誇張的爆炸燃燒特效。">
+<meta name="claude:search" content="迷你海戰是一款網頁版海軍棋（海戰棋、Battleship）闖關遊戲，共十場戰役，地圖由 6×6 逐步擴張到 10×10。每勝一場就解鎖新船（攔截艦、神風潛艇）與新功能（雷達），也可與朋友連線對戰，與電腦輪流開火，可發動空襲、雷神之槌等必殺技，最終回合存活的核子潛艇會發射核彈，通關後出現勝利獎盃。背景音樂為自訂 MIDI 弦樂與合成銅管配樂。必殺技發動前有指揮官登場畫面、警報聲與誇張的爆炸燃燒特效。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#091e34">
 <meta name="mobile-web-app-capable" content="yes">
@@ -27,6 +27,7 @@
         <div class="audio">
           <button type="button" class="chip" id="musicBtn" aria-pressed="true">♪ 音樂：開</button>
           <button type="button" class="chip" id="sfxBtn" aria-pressed="true">音效：開</button>
+          <button type="button" class="chip" id="upBtn" data-i18n="up.021">🔧 升級</button>
           <button type="button" class="chip" id="pvpBtn" data-i18n="html.002">連線對戰</button>
           <button type="button" class="chip" id="assetBtn" data-i18n="html.003">自訂素材</button>
           <button type="button" class="chip" id="animBtn" aria-pressed="true">必殺技動畫：開</button>
@@ -39,7 +40,7 @@
         <div class="nowplaying" data-i18n="html.004">BGM：Fighting（Suno 創作）</div>
       </div>
       <div class="turnbox" aria-live="polite">
-        <span class="lbl" data-i18n="html.005">回合</span><span class="num" id="turnNum">01</span><span class="of" id="turnOf">/ 14</span>
+        <span class="lbl" data-i18n="html.005">回合</span><span class="num" id="turnNum">01</span><span class="of" id="turnOf">/ 14</span><span class="evbadge" id="evBadge" hidden></span>
       </div>
     </div>
   </header>
@@ -103,10 +104,11 @@
       <li data-i18n="html.016">戰役 2：8×8、20 回合，解鎖「攔截艦」（2 格）。必殺技回合：第 5、10、15 回合。</li>
       <li data-i18n="html.017">戰役 3：10×10、28 回合，解鎖「神風潛艇」（3 格）。必殺技回合：第 5、10、15、20、25 回合。</li>
       <li data-i18n="html.018">戰役 4：10×10、28 回合，解鎖「雷達」：第 1～5 回合內可按「使用雷達」，衛星撥開雲層，隨機看到敵方海域 4 處分開的 2×2 區塊並顯示其中的艦艇情報，僅能使用一次；雷達還沒用掉的時候，我方「攔截網」攔截機率由 1/6 提高為 1/5；若到第 22 回合仍未使用，系統會自動標出敵方核子潛艇可能所在的 5×5 範圍。通關後出現勝利獎盃。</li>
+      <li data-i18n="html.032">戰役 5～10：10×10、沒有回合限制（打到一方全滅為止），有雷達，並加入「隨機事件」：第 4 回合起每回合 1/6 機率、同時最多 1 個、雙方條件相同。🌫 濃霧＝雙方各有一塊 4×4 被霧遮住（1～3 回合），無法偵測也無法攻擊；📦 補給空投＝雙方各有一項冷卻中的技能冷卻縮短 1 回合；🌬 強風＝每次普通攻擊隨機偏移上下左右一格（1～4 回合，偏出場外留在原處，技能不偏移）。連線對戰與多方模式也有隨機事件。</li>
       <li data-i18n="html.019">必殺技：航空母艦「空襲」攻擊 3×3 九宮格共 9 格；戰艦「雷神之槌」攻擊橫向或縱向一直線 5 格（按 R 鍵或按鈕切換方向）；神風潛艇「自殺攻擊」優先衝撞對方存活的航空母艦或戰艦，目標擊沉並引爆以目標為中心的 3×3 九宮格，神風潛艇自己也會同歸於盡（對方沒有 3 格以上的船時無法使用）；攔截艦「攔截網」發動後，只要本艦存活，每次對方發動攻擊型必殺技都有 1/6 機率被攔截（發動攔截網的回合仍可普通攻擊）。敵方也會使用必殺技。</li>
       <li data-i18n-html="html.020">攔截艦：發動「攔截網」後，對方每次必殺技有 1/6 機率被攔截（第四場戰役雷達尚未使用時為 1/5）。此外，只要攔截艦存活，從第 1 回合起，對方每次<b>普通攻擊</b>都有 1/12 機率被攔截（不必發動）。攔截成功時會播放影片並顯示「攔截成功」；關閉「必殺技動畫」時不播影片。</li>
       <li data-i18n-html="html.021">核子潛艇潛航：核子潛艇被命中<b>一發</b>（普通攻擊或必殺技皆同）時，雙方畫面會出現「立即潛航」並播放影片，潛艇隨即轉移到沒被攻擊過、沒被雷達掃過的安全海域。對方地圖上它仍然隱藏，但狀態為「受傷・潛航中」；潛航後再被打到船身任何一格就立即沉沒。若必殺技一次擊中它的兩格，則直接沉沒、來不及潛航。</li>
-      <li data-i18n-html="html.022">連線對戰：只能使用戰役 4 之後的戰場，採三戰兩勝；第一局房主先攻，之後每局由上一局的輸方先攻（平手不計分、順序不變）。<b>敗者福利</b>：第二局起，雙方布局完成後，上一局的敗方先播放電磁砲影片，並隨機對勝方海域尚未被攻擊的一條 5 格直線發動真實攻擊（位置無法選擇，不限邊緣；該處有艦艇就會受傷），然後敗方先攻。連線時不使用雷達。</li>
+      <li data-i18n-html="html.022">連線對戰：使用戰役 4 的戰場，採三戰兩勝；第一局房主先攻，之後每局由上一局的輸方先攻（平手不計分、順序不變）。<b>敗者福利</b>：第二局起，雙方布局完成後，上一局的敗方先播放電磁砲影片，並隨機對勝方海域尚未被攻擊的一條 5 格直線發動真實攻擊（位置無法選擇，不限邊緣；該處有艦艇就會受傷），然後敗方先攻。連線時不使用雷達。</li>
       <li data-i18n="html.023">最終回合結算：只有一方的核子潛艇撐到最後，該方獲勝；雙方潛艇都被擊沉，比存活艦艇數，多者勝，相同平手；雙方潛艇都存活，判定平手。最終回合前若有一方全軍覆沒，另一方直接獲勝（雙方同時全滅為平手）。</li>
       <li data-i18n="html.024">單一戰役失敗或平手時，回到該戰役的起點重新挑戰。已解鎖的戰役可在上方隨時選擇。</li>
       <li data-i18n="html.025">手機上使用必殺技：第一次點格子預覽範圍，再點同一格確認。</li>
@@ -129,6 +131,8 @@
 <script src="data/skills.js"></script>
 <script src="data/campaigns.js"></script>
 <script src="data/rules.js"></script>
+<script src="data/events.js"></script>
+<script src="data/upgrades.js"></script>
 <script src="js/config.js"></script>
 <script src="js/core/rng.js"></script>
 <script src="js/core/rules.js"></script>
@@ -145,6 +149,7 @@
 <script src="js/game.js"></script>
 <script src="js/render.js"></script>
 <script src="js/dialogs.js"></script>
+<script src="js/upgrades.js"></script>
 <script src="js/pvp.js"></script>
 <script src="js/multiui.js"></script>
 <script src="js/pwa.js"></script>

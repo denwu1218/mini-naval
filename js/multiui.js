@@ -68,8 +68,10 @@ function mNext() {
   if (a !== S.me) { S.phase = 'enemy'; S.mWho = a; render(); return later(mAi, mFast ? 15 : 650); }
   S.dir = 'h';
   if (!S.mNukeTip && MU.nukeReady(S, a)) { S.mNukeTip = true; toast(NV.t('multi.052'), 'info'); }
-  if (MU.skillOptions(S, a).length) { S.phase = 'menu'; render(); openMultiMenu(); SFX.chime(); }
-  else { S.phase = 'player'; render(); }
+  S.phase = 'player'; render();
+  const key = MU.skillOptions(S, a).join();   // 有新技能可用時提示一聲
+  if (key && key !== S.skKey) SFX.chime();
+  S.skKey = key;
 }
 async function mAi() {
   if (S.phase !== 'enemy') return;
@@ -92,8 +94,10 @@ async function mAttack(r, c) {
 }
 function mTarget(r, c) {
   if (S.phase !== 'player') return;
+  if (S.mode === 'hunter') { toast(NV.t('skill.005'), 'info'); return; }
   const mode = S.mode, dir = S.dir, cells = pattern(mode, dir, r, c);
-  const fresh = cells.filter(([a, b]) => !S.enemy.map[a][b] || S.enemy.map[a][b] === 3);
+  if (!mode && NV.core.rules.fogged(S, S.target, r, c)) { toast(NV.t('event.017'), 'info'); return; }
+  const fresh = cells.filter(([a, b]) => (!S.enemy.map[a][b] || S.enemy.map[a][b] === 3) && !NV.core.rules.fogged(S, S.target, a, b));
   if (!mode && !fresh.length) { toast(NV.t('game.023'), 'info'); return; }
   if (mode && lastPointer === 'touch' && (!previewAt || previewAt[0] !== r || previewAt[1] !== c)) { setPreview(r, c); return; }
   if (mode && mode !== 'nuke' && !fresh.length) { toast(NV.t('game.024'), 'info'); return; }
@@ -101,36 +105,29 @@ function mTarget(r, c) {
 }
 function mSelect(i) {
   if (!S.multi || S.target === i || S.sides[i].eliminated || S.sides[i].team === S.sides[S.me].team) return;
-  if (S.phase !== 'player' && S.phase !== 'menu' && S.phase !== 'between' && S.phase !== 'enemy') return;
+  if (S.phase !== 'player' && S.phase !== 'between' && S.phase !== 'enemy') return;
   S.target = i; previewAt = null; resetShipLayers(); render();
 }
 
-/* ---------- 技能選單 ---------- */
-function openMultiMenu() {
-  const d = $('dialog'), P = S.player, me = S.sides[S.me], o = MU.skillOptions(S, S.me), opts = [];
-  if (o.includes('air')) opts.push(NV.t('dialogs.001', { p0: SKILLS.air.desc, p1: shapeHTML('air') }));
-  if (o.includes('hammer')) opts.push(NV.t('dialogs.002', { p0: SKILLS.hammer.desc, p1: shapeHTML('hammer', 'h') }));
-  if (o.includes('hunter')) opts.push(NV.t('dialogs.003', { p0: SKILLS.hunter.desc }));
-  if (o.includes('shield')) opts.push(NV.t('dialogs.005', { p0: SKILLS.shield.desc }));
-  if (MU.nukeReady(S, S.me)) opts.push(NV.t('multi.024'));
-  else if (!me.nukeUsed && okShip(me, 'sub')) opts.push(NV.t('multi.025', { p0: S.rules.multi.nukeAt }));
-  opts.push(NV.t('dialogs.007'));
-  d.innerHTML = NV.t('multi.023', { p0: me.acts + 1, p1: opts.join('') });
-  d.querySelectorAll('.opt:not([disabled])').forEach(b => b.addEventListener('click', () => mChoose(b.dataset.m || null)));
-  $('modal').hidden = false;
-  const first = d.querySelector('.opt:not([disabled])'); first && first.focus();
-}
-function mChoose(m) {
-  closeModal(); S.dir = 'h';
-  if (m === 'hunter') { S.phase = 'player'; S.mode = 'hunter'; addLog('sys', NV.t('game.014', { p0: S.sides[S.me].acts + 1 })); return mAttack(0, 0); }
+/* ---------- 技能按鈕（上方列） ---------- */
+function mPick(m) {
+  if (S.phase !== 'player') return;
+  previewAt = null; S.dir = 'h';
+  if (!m || m === S.mode) { S.mode = null; return render(); }
   if (m === 'shield') {
     const ev = MU.deployShield(S, S.me);
     if (ev.length) { addLog('sys', NV.t('multi.032', { p0: mName(S.me) })); shieldFx('playerBoard'); toast(NV.t('game.016'), 'info'); }
-    S.mode = null; S.phase = 'player'; return render();
+    S.mode = null; return render();
   }
-  S.mode = m; S.phase = 'player'; previewAt = null;
-  if (m === 'nuke') { toast(NV.t('multi.020'), 'info'); }
+  if (m !== 'nuke' && !MU.skillOptions(S, S.me).includes(m)) return;
+  S.mode = m;
+  if (m === 'nuke') toast(NV.t('multi.020'), 'info');
   render();
+}
+function mFireHunter() {
+  if (S.phase !== 'player' || S.mode !== 'hunter') return;
+  addLog('sys', NV.t('game.014', { p0: S.sides[S.me].acts + 1 }));
+  return mAttack(0, 0);
 }
 
 /* ---------- 事件播放 ---------- */
@@ -160,6 +157,7 @@ async function mEvent(e) {
       if (S.phase !== 'anim') return;
       if (!e.blocked || e.blast) { flash(bid, res.shot, def, !!e.mode); afterHitSounds(res); }
     } else await W(350);
+    driftLog(e);
     if (e.blocked && !e.blast) addLog(logk, NV.t('multi.027', { p0: mName(e.who), p1: mName(e.def) }));
     else addLog(logk, NV.t('multi.026', { p0: mName(e.who), p1: mName(e.def), p2: label, p3: describe(res, true) }));
     if (res.sunk.length) {
@@ -167,6 +165,8 @@ async function mEvent(e) {
       if (e.def === S.me) toast(NV.t('game.035', { p0: txt })); else if (mine) toast(NV.t('game.034', { p0: txt }), 'info');
       res.sunk.forEach(n => addLog(logk, e.def === S.me ? NV.t('game.035', { p0: n }) : NV.t('game.034', { p0: n })));
     }
+  } else if (e.t === 'eventStart' || e.t === 'eventEnd') {
+    announceEvent(e);
   } else if (e.t === 'dive') {
     const bid = mBoardOf(e.side);
     if (bid && !mFast) await diveUi(S.sides[e.side], bid, e.side !== S.me);
@@ -233,6 +233,11 @@ function mStatus(msg, btn, pill) {
   const ph = S.phase;
   if (ph === 'player') {
     if (S.mode === 'nuke') { msg.innerHTML = NV.t('multi.020'); pill('☢'); btn(NV.t('multi.022'), () => { S.mode = null; previewAt = null; render(); }); return; }
+    if (S.mode === 'hunter') {
+      msg.innerHTML = NV.t('skill.003'); pill(SKILLS.hunter.name); btn(NV.t('skill.004'), mFireHunter, true);
+      skillBar(S.sides[S.me], S.sides[S.me].acts + 1, MU.skillOptions(S, S.me), S.mode, mPick, btn, pill, true);
+      return;
+    }
     if (S.mode) {
       const m = SKILLS[S.mode];
       msg.innerHTML = NV.t('render.015', { p0: m.name, p1: S.mode === 'hammer' ? NV.t('render.014') : '' });
@@ -244,12 +249,12 @@ function mStatus(msg, btn, pill) {
       if (S.player.shield) pill(NV.t('render.020'));
       if (MU.nukeReady(S, S.me)) btn(NV.t('multi.021'), () => { S.mode = 'nuke'; previewAt = null; render(); });
     }
+    skillBar(S.sides[S.me], S.sides[S.me].acts + 1, MU.skillOptions(S, S.me), S.mode, mPick, btn, pill, true);
   } else if (ph === 'anim' || ph === 'enemy') {
     msg.innerHTML = S.animOwner === 'me' ? NV.t('render.022') : NV.t('multi.018', { p0: mName(S.mWho) });
     if (S.animOwner !== 'me') btn(mFast ? NV.t('multi.049') : NV.t('multi.048'), mToggleFast);
     if (MU.alive(S).every(i => S.sides[i].team !== S.sides[S.me].team)) { btn(NV.t('multi.041'), () => startMulti(S.mkey), true); btn(NV.t('multi.042'), () => newGame(UNL)); }
-  } else if (ph === 'menu') msg.innerHTML = NV.t('multi.019');
-  else if (ph === 'between') msg.innerHTML = NV.t('multi.018', { p0: mName(S.actor) });
+  } else if (ph === 'between') msg.innerHTML = NV.t('multi.018', { p0: mName(S.actor) });
   else if (ph === 'over' && S.mres) {
     const t = { win: NV.t('multi.035'), lose: NV.t('multi.036'), draw: NV.t('multi.037') }[S.mres.outcome];
     msg.innerHTML = NV.t('render.033', { p0: t });

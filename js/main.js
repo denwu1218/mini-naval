@@ -40,7 +40,6 @@ function start(data) {
     if (S.phase === 'enemy') later(enemyTurn, 600);
     else if (S.phase === 'between') later(startTurn, 400);
     else if (S.phase === 'settle') later(S.turn >= LAST && alive(S.player).length && alive(S.enemy).length ? settle : () => finish(alive(S.enemy).length ? 'lose' : 'win', alive(S.enemy).length ? NV.t('main.004') : NV.t('main.005')), 400);
-    else if (S.phase === 'menu') openSkillMenu();
     else if (S.phase === 'over') showResult(false);
   } else newGame(UNL);
 }
@@ -49,4 +48,6 @@ window.claude?.hot?.snapshot?.(() => ({ S: null }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 
 // 自動化測試掛鉤：網址加 ?test=1 才會暴露（見 tests/）
-if (/[?&]test=1/.test(location.search)) window.__t = { getS: () => S, A, onTarget, useRadar, finish, newGame, startTurn, chooseSkill, settle, getMIDI: () => MIDI, setLast: n => { LAST = n; S.last = n; }, finish, cutscene, resolveAttack, shieldBlocks, diveSpot, pattern, getShip, playerShieldRate, radarBlocks, bonusLine, useRadar, fire, startMulti, mSelect, CV };
+if (/[?&]test=1/.test(location.search) && !/[?&]events=1/.test(location.search)) NV.data.events.on = false;
+if (/[?&]test=1/.test(location.search) && /[?&]events=1/.test(location.search)) NV.data.campaigns.forEach(c => { c.events = true; });   // 測試：events=1 時每一關都有事件
+if (/[?&]test=1/.test(location.search)) window.__t = { getS: () => S, A, onTarget, useRadar, finish, newGame, startTurn, chooseSkill, fireHunter, mPick, mFireHunter, settle, getMIDI: () => MIDI, setLast: n => { LAST = n; S.last = n; }, finish, cutscene, resolveAttack, shieldBlocks, diveSpot, pattern, getShip, playerShieldRate, radarBlocks, bonusLine, useRadar, fire, startMulti, mSelect, CV };

@@ -3,6 +3,7 @@ NV.lang = NV.pick();   /* 選定語言（?lang=…、上次的選擇，或預設
 
 const RULES = NV.data.rules;
 const RADAR_UNTIL = RULES.radarUntil, SONAR_TURN = RULES.sonarTurn;
+const PVP_MAX_CAMP = RULES.pvpMaxCamp;
 const PVP_MIN_CAMP = RULES.pvpMinCamp;   // 連線對戰只能使用此戰役（含）之後的戰場
 const PVP_WINS = RULES.pvpWins;          // 連線對戰：先贏幾局
 let N = 6, LAST = 14, SKILL_TURNS = [5, 10], CAMP = 0, FLEET = [];
@@ -10,14 +11,16 @@ const COLS = 'ABCDEFGHIJ';
 /* 關卡、艦艇、技能的數字都在 data/*.js（給同學改）；這裡只把資料組成遊戲用的物件，名稱經語系檔取字。 */
 const SHIPS = {};
 Object.entries(NV.data.ships).forEach(([key, d]) => { SHIPS[key] = { key, name: NV.t(d.name), size: d.size }; });
-const CAMPS = NV.data.campaigns.map(c => ({ ...c, skills: [...c.skills], fleet: [...c.fleet], title: NV.t(c.title) }));
+const CAMPS = NV.data.campaigns.map(c => ({ ...c, fleet: [...c.fleet], title: NV.t(c.title) }));
 const UNLOCKS = NV.data.unlocks.map(u => ({ ...u, head: NV.t(u.head), desc: NV.t(u.desc), next: NV.t(u.next) }));
 const SKILLS = {};
 Object.entries(NV.data.skills).forEach(([key, d]) => { SKILLS[key] = { ship: d.ship, name: NV.t(d.name), desc: NV.t(d.desc) }; });
 let UNL = 0;
 function loadUnl() { try { UNL = Math.min(CAMPS.length - 1, Math.max(0, parseInt(localStorage.getItem('mnb-unl') || '0', 10) || 0)); } catch (e) {} }
 function saveUnl() { try { localStorage.setItem('mnb-unl', String(UNL)); } catch (e) {} }
-function applyCamp(i) { CAMP = i; const c = CAMPS[i]; N = c.n; LAST = c.turns; SKILL_TURNS = c.skills; FLEET = c.fleet.map(k => SHIPS[k]); }
+/* 這一關各技能「第一次可用」的回合（只算艦隊裡有來源艦的技能），給進度條標記用 */
+function skillFirstTurns(c) { return [...new Set(Object.values(NV.data.skills).filter(d => c.fleet.includes(d.ship) && d.first < (c.turns || Infinity)).map(d => d.first))].sort((a, b) => a - b); }
+function applyCamp(i) { CAMP = i; const c = CAMPS[i]; N = c.n; LAST = c.turns || Infinity; /* turns: 0＝沒有回合限制 */ SKILL_TURNS = skillFirstTurns(c); FLEET = c.fleet.map(k => SHIPS[k]); }
 applyCamp(0);
 const $ = id => document.getElementById(id);
 /* 亂數：遊戲規則用的亂數（部署、AI、攔截、雷達、潛航…）都在規則核心（js/core）裡，走同一條「種子亂數」：同樣的種子＋同樣的操作會打出同樣的戰局。

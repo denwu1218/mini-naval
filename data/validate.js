@@ -38,6 +38,9 @@
     for (const [k, s] of Object.entries(d.skills)) {
       if (!d.ships[s.ship]) E(`skills.${k}：ship「${s.ship}」不是 ships 裡的艦艇`);
       key(s.name, `skills.${k}.name`); key(s.desc, `skills.${k}.desc`);
+      if (!isInt(s.first) || s.first < 1) E(`skills.${k}：first（第一次可用的回合）要是 1 以上的整數`);
+      if (!isInt(s.cd) || s.cd < 0) E(`skills.${k}：cd（冷卻回合）要是 0 以上的整數`);
+      if (!isInt(s.max) || s.max < 1) E(`skills.${k}：max（整場最多用幾次）要是 1 以上的整數`);
     }
     const builtin = ['air', 'hammer', 'hunter', 'shield'];
     for (const b of builtin) if (!d.skills[b]) E(`skills：缺少「${b}」，程式的出招邏輯需要它`);
@@ -49,13 +52,8 @@
     (cs || []).forEach((c, i) => {
       const w = `campaigns[${i}]（戰役 ${i + 1}）`;
       if (!isInt(c.n) || c.n < 4 || c.n > 10) E(`${w}：n（棋盤邊長）要是 4～10 的整數（座標只有 A～J）`);
-      if (!isInt(c.turns) || c.turns < 2) E(`${w}：turns 要是 2 以上的整數`);
-      if (!Array.isArray(c.skills) || c.skills.some(x => !isInt(x))) E(`${w}：skills 要是整數陣列，例如 [5, 10]`);
-      else {
-        if (c.skills.some((x, j) => j && x <= c.skills[j - 1])) E(`${w}：skills 要由小到大且不重複`);
-        if (c.skills.some(x => x < 1 || x >= c.turns)) E(`${w}：skills 的回合要在 1～${c.turns - 1}（第 ${c.turns} 回合是結算）`);
-        if (!c.skills.length) W(`${w}：沒有任何必殺技回合`);
-      }
+      if (!isInt(c.turns) || (c.turns !== 0 && c.turns < 2)) E(`${w}：turns 要是 2 以上的整數（0＝沒有回合限制）`);
+      if (c.skills !== undefined) W(`${w}：skills 欄位已經不用了（R7.1 改成冷卻制，請改 data/skills.js 的 first／cd／max）`);
       if (!Array.isArray(c.fleet) || !c.fleet.length) { E(`${w}：fleet 不能是空的`); return; }
       const bad = c.fleet.filter(k => !d.ships[k]);
       if (bad.length) { E(`${w}：fleet 有不存在的艦艇：${bad.join('、')}`); return; }
@@ -71,9 +69,9 @@
           if (!canPlace(c.n, [...sizes].sort((a, b) => b - a), 60)) E(`${w}：隨機部署試了 60 次有失敗，這個棋盤放不下這支艦隊`);
         }
       }
-      for (const [sk, s] of Object.entries(d.skills)) if (!c.fleet.includes(s.ship) && Array.isArray(c.skills) && c.skills.length) { /* 沒有該艦就沒有該技能：正常 */ }
-      if (Array.isArray(c.skills) && c.skills.length && !c.fleet.some(k => Object.values(d.skills).some(s => s.ship === k))) W(`${w}：有必殺技回合，但艦隊裡沒有任何帶技能的艦艇`);
       key(c.title, `${w}.title`);
+      if (c.armor !== undefined && !(Number.isInteger(c.armor) && c.armor >= 1)) E(`${w}：armor 要是 1 以上的整數`);
+      if (c.events !== undefined && typeof c.events !== 'boolean') E(`${w}：events 只能是 true 或 false`);
       if (c.radar && !d.ships.sub) E(`${w}：有雷達但沒有核子潛艇可偵測`);
     });
     // unlocks
@@ -81,7 +79,7 @@
       if (d.unlocks.length < cs.length - 1) E(`unlocks：要有 ${cs.length - 1} 項（通關每一關後的解鎖畫面，最後一關除外），現在只有 ${d.unlocks.length} 項`);
       d.unlocks.forEach((u, i) => {
         const w = `unlocks[${i}]`;
-        if (u.kind !== 'ship' && u.kind !== 'radar') E(`${w}：kind 只能是 'ship' 或 'radar'`);
+        if (!['ship', 'radar', 'event', 'plain'].includes(u.kind)) E(`${w}：kind 只能是 'ship'、'radar'、'event' 或 'plain'`);
         if (u.kind === 'ship' && !d.ships[u.key]) E(`${w}：key「${u.key}」不是艦艇`);
         ['head', 'desc', 'next'].forEach(f => key(u[f], `${w}.${f}`));
       });
@@ -94,19 +92,55 @@
     for (const [k, v] of Object.entries(R.intercept || {})) num('intercept.' + k, v, 0, 1);
     if (R.multi) {
       if (R.multi.cellHp !== 1 && R.multi.cellHp !== 2) E('rules.multi.cellHp：只能是 1 或 2');
-      num('multi.skillEvery', R.multi.skillEvery, 1, 100); num('multi.actionCap', R.multi.actionCap, 10, 5000); num('multi.nukeAt', R.multi.nukeAt, 1, 1000);
+      num('aiSkillUse', R.aiSkillUse, 0, 1); num('multi.actionCap', R.multi.actionCap, 10, 5000); num('multi.nukeAt', R.multi.nukeAt, 1, 1000);
     }
     if (Array.isArray(cs)) {
       const radarCamps = cs.filter(c => c.radar);
-      if (radarCamps.length && R.radarUntil >= Math.min(...radarCamps.map(c => c.turns))) W('rules.radarUntil 大於等於有雷達的關卡回合數');
-      if (radarCamps.length && R.sonarTurn > Math.min(...radarCamps.map(c => c.turns))) W('rules.sonarTurn 超過有雷達關卡的回合數，永遠不會觸發');
+      if (radarCamps.some(c => c.turns > 0) && R.radarUntil >= Math.min(...radarCamps.filter(c => c.turns > 0).map(c => c.turns))) W('rules.radarUntil 大於等於有雷達的關卡回合數');
+      if (radarCamps.some(c => c.turns > 0) && R.sonarTurn > Math.min(...radarCamps.filter(c => c.turns > 0).map(c => c.turns))) W('rules.sonarTurn 超過有雷達關卡的回合數，永遠不會觸發');
       if (cs.some(c => c.radar && R.radarBlocks * 4 > c.n * c.n / 2)) W('rules.radarBlocks 太大，雷達會蓋住超過一半的棋盤');
+    }
+    // events（可省略：沒有這份資料就當作沒有隨機事件）
+    const EV = d.events;
+    if (EV) {
+      if (typeof EV.on !== 'boolean') E('events.on：要是 true 或 false');
+      if (!isInt(EV.start) || EV.start < 1) E(`events.start：要是 1 以上的整數（現在是 ${EV.start}）`);
+      if (typeof EV.chance !== 'number' || !(EV.chance >= 0 && EV.chance <= 1)) E(`events.chance：要是 0～1 之間的數字（現在是 ${EV.chance}）`);
+      const ks = Object.entries(EV.kinds || {});
+      if (!ks.length) E('events.kinds：至少要有一種事件');
+      for (const [k, e] of ks) {
+        if (!Array.isArray(e.dur) || e.dur.length !== 2 || !isInt(e.dur[0]) || !isInt(e.dur[1]) || e.dur[0] < 0 || e.dur[1] < e.dur[0]) E(`events.kinds.${k}.dur：要是 [最短, 最長] 兩個整數`);
+        if (k === 'fog' && (!isInt(e.size) || e.size < 1 || e.size > 4)) E(`events.kinds.fog.size：要是 1～4 的整數（現在是 ${e.size}）`);
+        if (k === 'supply' && (!isInt(e.trim) || e.trim < 1)) E(`events.kinds.supply.trim：要是 1 以上的整數（現在是 ${e.trim}）`);
+        key(e.name, `events.kinds.${k}.name`); key(e.desc, `events.kinds.${k}.desc`);
+      }
+    }
+    // upgrades（可省略）
+    const UP = d.upgrades;
+    if (UP) {
+      if (typeof UP.on !== 'boolean') E('upgrades.on：要是 true 或 false');
+      if (!isInt(UP.win) || UP.win < 0) E('upgrades.win：要是 0 以上的整數');
+      if (!isInt(UP.bonus) || UP.bonus < 0) E('upgrades.bonus：要是 0 以上的整數');
+      if (typeof UP.fast !== 'number' || !(UP.fast > 0 && UP.fast <= 1)) E('upgrades.fast：要是 0～1 之間的小數');
+      const cats = (UP.cats || []).map(c => c[0]); (UP.cats || []).forEach(c => key(c[1], `upgrades.cats.${c[0]}`));
+      const ids = new Set();
+      (UP.items || []).forEach((it, i) => {
+        const w = `upgrades.items[${i}]（${it.id}）`;
+        if (!it.id || ids.has(it.id)) E(`${w}：id 不能空白或重複`); ids.add(it.id);
+        if (!cats.includes(it.cat)) E(`${w}.cat：沒有這個分頁（${it.cat}）`);
+        if (!isInt(it.cost) || it.cost < 1) E(`${w}.cost：要是 1 以上的整數`);
+        key(it.name, `${w}.name`);
+        if (it.gate && !(UP.gates && isInt(UP.gates[it.gate]))) E(`${w}.gate：gates 裡沒有 ${it.gate}`);
+        Object.keys(it.hp || {}).forEach(s2 => { if (!d.ships[s2]) E(`${w}.hp.${s2}：沒有這種艦艇`); });
+        Object.keys(it.max || {}).forEach(s2 => { if (!d.skills[s2]) E(`${w}.max.${s2}：沒有這種技能`); });
+      });
+      (UP.items || []).forEach(it => (it.req || []).forEach(r => { if (!ids.has(r)) E(`upgrades.items.${it.id}.req：沒有 ${r} 這個項目`); }));
     }
     return out;
   };
   /* 戰役一覽表：給工具頁顯示 */
   NV.campaignTable = d => d.campaigns.map((c, i) => {
     const sizes = (c.fleet || []).map(k => d.ships[k] ? d.ships[k].size : 0), cells = sizes.reduce((a, b) => a + b, 0);
-    return { no: i + 1, n: c.n, turns: c.turns, skills: (c.skills || []).join('、'), fleet: (c.fleet || []).join('、'), cells, pct: Math.round(100 * cells / (c.n * c.n)), radar: !!c.radar };
+    return { no: i + 1, n: c.n, turns: c.turns, skills: Object.entries(d.skills).filter(([, s]) => (c.fleet || []).includes(s.ship)).map(([k, s]) => k + '：第' + s.first + '回合起').join('、'), fleet: (c.fleet || []).join('、'), cells, pct: Math.round(100 * cells / (c.n * c.n)), radar: !!c.radar };
   });
 })();

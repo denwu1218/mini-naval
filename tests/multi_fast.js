@@ -7,9 +7,9 @@ const { chromium } = require('playwright');
   await p.evaluate(() => { __t.A.animOn = false; __t.startMulti('free4'); });
   await p.evaluate(() => document.querySelector('#controls .btn.primary').click()); await p.waitForTimeout(400);
   // 1) 手動快轉：按鈕存在、按下後 mFast 為真；輪到我時自動關閉
-  await p.waitForFunction(() => ['enemy', 'anim', 'between', 'player', 'menu'].includes(__t.getS().phase));
+  await p.waitForFunction(() => ['enemy', 'anim', 'between', 'player'].includes(__t.getS().phase));
   const r1 = await p.evaluate(async () => {
-    const S = __t.getS(); if (S.actor === 0 && ['player', 'menu'].includes(S.phase)) { if (S.phase === 'menu') document.querySelector('#dialog .opt:last-child').click(); const d = S.enemy; outer: for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if (!d.map[r][c]) { window.lastPointer = 'mouse'; __t.onTarget(r, c); break outer; } }
+    const S = __t.getS(); if (S.actor === 0 && ['player'].includes(S.phase)) { const d = S.enemy; outer: for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) if (!d.map[r][c]) { window.lastPointer = 'mouse'; __t.onTarget(r, c); break outer; } }
     for (let i = 0; i < 100 && !(S.phase === 'enemy' || (S.phase === 'anim' && S.animOwner === 'foe')); i++) await new Promise(r => setTimeout(r, 50));
     const btn = [...document.querySelectorAll('#controls .btn')].find(x => /快轉|Fast/.test(x.textContent));
     return { hasBtn: !!btn };

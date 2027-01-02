@@ -54,16 +54,12 @@ const { chromium } = require('playwright');
   });
 
   async function mv(p, strategy) {
-    await p.waitForFunction(() => ['player', 'menu', 'over'].includes(__t.getS().phase), null, { timeout: 60000 });
+    await p.waitForFunction(() => ['player', 'over'].includes(__t.getS().phase), null, { timeout: 60000 });
     let ph = await phase(p);
     if (ph === 'over') return false;
-    if (ph === 'menu') {
-      const ms = await p.$$eval('#dialog .opt:not([disabled])', e => e.map(x => x.dataset.m));
-      const pick = ms.includes('shield') ? 'shield' : (ms.find(m => m === 'hunter') || ms.find(m => m === 'air') || '');
-      await p.click(`#dialog .opt[data-m="${pick}"]`);
-      await p.waitForTimeout(300);
-      ph = await phase(p);
-      if (ph === 'anim' || ph === 'enemy') return true;
+    if (ph === 'player') {   // R7.1：技能在上方列，可用就優先用（攔截網 > 獵殺 > 空襲 > 大錘）
+      const pick = await p.evaluate(() => { const S = __t.getS(), o = NV.core.game.skillOptions(S); const m = o.includes('shield') ? 'shield' : (o.includes('hunter') ? 'hunter' : (o.includes('air') ? 'air' : (o.includes('hammer') ? 'hammer' : null))); if (!m || (S.mode && m !== 'shield')) return null; __t.chooseSkill(m); if (m === 'hunter') __t.fireHunter(); return m; });
+      if (pick) { await p.waitForTimeout(300); ph = await phase(p); if (ph === 'anim' || ph === 'enemy') return true; }
     }
     if (await phase(p) !== 'player') return true;
     const i = await p.evaluate(strategy => {
@@ -97,8 +93,8 @@ const { chromium } = require('playwright');
       for (const [p, ph] of [[A, pa], [B, pb]]) {
         if (ph === 'settle') await p.evaluate(() => document.querySelector('.vid')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))).catch(() => {});
       }
-      if (['player', 'menu'].includes(pa)) await mv(A, strategies.A);
-      if (['player', 'menu'].includes(await phase(B))) await mv(B, strategies.B);
+      if (['player'].includes(pa)) await mv(A, strategies.A);
+      if (['player'].includes(await phase(B))) await mv(B, strategies.B);
       await A.waitForTimeout(300);
     }
     await A.waitForTimeout(800);

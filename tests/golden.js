@@ -1,11 +1,11 @@
 /* R3.0 黃金測試：用「種子＋固定策略的機器人」打完整局，逐回合記錄狀態雜湊。
-   用法：node tests/golden.js record [url]   → 寫入 tests/golden/v22.json（與 v22.full.json.gz）
-         node tests/golden.js check  [url]   → 重打一遍，與已錄的逐回合比對（重構前後必須完全相同）
+   用法：node tests/golden.js check  [url]   → 用瀏覽器（真正的畫面＋UI）重打 40 場，與 tests/golden/r73.json（由純 Node 核心錄製）逐回合比對，必須完全相同
+         node tests/golden.js record [url]   → 寫入 tests/golden/r71.browser.json（除錯用；正式基準是 node tests/core_golden.js --record）
    機器人的決策只看盤面（不用亂數），所以在規則不變時，結果必定相同。
    使用 Playwright 的假時鐘快轉動畫計時器，不必真的等。 */
 const {chromium}=require('playwright');const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const mode=process.argv[2]||'check',url=process.argv[3]||'http://localhost:8769/index.html?test=1';
-const DIR=path.join(__dirname,'golden'),F1=path.join(DIR,'v22.json'),F2=path.join(DIR,'v22.full.json.gz');
+const DIR=path.join(__dirname,'golden'),F1=path.join(DIR,'r71.browser.json'),F2=path.join(DIR,'r71.browser.full.json.gz'),FC=path.join(DIR,'r73.json');
 const STRATS=['scan','sub','ships','empty'];
 const CAMPS=[0,1,2,3],SEEDS=[11,12,13,14,15,16,17,18,19,20];
 function botStep(cfg){
@@ -25,15 +25,15 @@ function botStep(cfg){
       const cells=pattern(mode,dir,r,c),fresh=cells.filter(([a,b])=>free(a,b));if(!fresh.length)continue;
       const sc=cells.reduce((t,[a,b])=>t+(free(a,b)?1:0)+((cfg.strat==='ships'||cfg.strat==='sub')&&free(a,b)&&occ.has(a*n+b)?3:0)-(cfg.strat==='empty'&&free(a,b)&&occ.has(a*n+b)?5:0),0);
       if(!best||sc>best.sc)best={sc,dir,r,c}}return best};
-  if(S.phase==='setup'){window.__skillUse=0;startBattle();return{...out,act:'start'}}
-  if(S.phase==='menu'||S.phase==='player'){
-    const key=S.turn+':'+S.phase;
-    if(S.phase==='menu'||!window.__seenTurn||window.__seenTurn!==S.turn){ if(window.__rec!==S.turn+':'+S.phase){window.__rec=S.turn+':'+S.phase;out.rec=fnv(snap());out.full=snap()} }
-    if(S.phase==='menu'){
-      const P=S.player,avail=[];
-      if(!getShip(P,'carrier').sunk)avail.push('air');if(!getShip(P,'battleship').sunk)avail.push('hammer');
-      if(okShip(P,'hunter')&&suicideTargets(S.enemy).length)avail.push('hunter');if(okShip(P,'interceptor')&&!P.shield)avail.push('shield');avail.push(null);
-      const m=avail[(cfg.k+window.__skillUse++)%avail.length];chooseSkill(m);return{...out,act:'skill:'+m}}
+  if(S.phase==='setup'){window.__skillUse=0;window.__decided=0;startBattle();return{...out,act:'start'}}
+  if(S.phase==='player'){
+    const key=S.turn+':'+S.phase+(S.mode?':'+S.mode:'');
+    if(window.__rec!==key){window.__rec=key;out.rec=fnv(snap());out.full=snap()}
+    if(window.__decided!==S.turn){   // 每回合先決定一次要不要用技能（上方列的按鈕）
+      window.__decided=S.turn;const avail=CG.skillOptions(S);avail.push(null);
+      const m=avail[(cfg.k+window.__skillUse++)%avail.length];
+      if(m){if(m==='hunter'){chooseSkill('hunter');void fireHunter()}else chooseSkill(m);return{...out,act:'skill:'+m}}
+    }
     // player phase
     if(CAMPS[S.camp].radar&&cfg.radar&&!S.radarUsed&&S.turn<=RADAR_UNTIL&&S.turn===cfg.radarTurn){useRadar();return{...out,act:'radar'}}
     if(S.mode&&S.mode!=='hunter'){const b=pickSkill(S.mode);if(b){S.dir=b.dir;void onTarget(b.r,b.c);return{...out,act:'skillshot'}}S.mode=null}
@@ -47,7 +47,7 @@ async function playOne(b,camp,seed){
   const ctx=await b.newContext({viewport:{width:1100,height:800}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('crash',()=>console.log('PAGE CRASH'));p.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text().slice(0,150))});
   await p.addInitScript("try{localStorage.setItem('mnb-lite','1');localStorage.setItem('mnb-anim','0');localStorage.setItem('mnb-sfx','0');localStorage.setItem('mnb-music','0')}catch(e){}");
   await p.clock.install({time:0});
-  await p.goto(url);await p.waitForTimeout(300);await p.evaluate(()=>{NV.data.rules.intercept.normal=1/12;NV.data.rules.intercept.normalAI=1/12});
+  await p.goto(url);await p.waitForTimeout(300);await p.evaluate(()=>{NV.data.rules.intercept.normal=1/12;NV.data.rules.intercept.normalAI=1/16});
   await p.evaluate(([c,s])=>{window.getS_=()=>__t.getS();window.__ev={intercepted:0,dive:0,hunter:0,hammer:0,air:0,radar:0,sunk:0};const oa=window.addLog;window.addLog=function(k,t){const ev=window.__ev;if(/攔截(?!網)/.test(t))ev.intercepted++;if(/立即潛航/.test(t))ev.dive++;if(/自殺攻擊|神風潛艇衝撞/.test(t))ev.hunter++;if(/雷神之槌/.test(t))ev.hammer++;if(/空襲/.test(t))ev.air++;if(/雷達掃描/.test(t))ev.radar++;if(/擊沉敵方|被擊沉/.test(t))ev.sunk++;return oa.apply(this,arguments)};__t.newGame(c,String(s))},[camp,seed]);
   const turns=[],fulls=[];let final=null,idle=0,ev=null;
   for(let i=0;i<4000;i++){
@@ -73,7 +73,7 @@ async function playOne(b,camp,seed){
     const outs={};light.forEach(g=>outs[g.final.outcome]=(outs[g.final.outcome]||0)+1);
     console.log('recorded',light.length,'games, outcomes',JSON.stringify(outs),'secs',Math.round((Date.now()-t0)/1000));
   }else{
-    const gold=JSON.parse(fs.readFileSync(F1,'utf8')).games;let bad=0;
+    const gold=JSON.parse(fs.readFileSync(FC,'utf8')).games;let bad=0;
     light.forEach((g,i)=>{const o=gold[i];const same=JSON.stringify(g.turns)===JSON.stringify(o.turns)&&JSON.stringify(g.final)===JSON.stringify(o.final);
       if(!same){bad++;let k=0;while(k<g.turns.length&&k<o.turns.length&&g.turns[k].h===o.turns[k].h)k++;console.log(`DIFF camp${g.camp} seed${g.seed}: first different turn index ${k} (turn ${g.turns[k]&&g.turns[k].t})`)}});
     console.log(bad?`FAILED ${bad}/${light.length}`:`OK all ${light.length} games identical`,'secs',Math.round((Date.now()-t0)/1000));process.exit(bad?1:0)}

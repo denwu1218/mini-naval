@@ -32,7 +32,7 @@ js/game.js          畫面流程：newGame、startTurn、chooseSkill、resolveAt
 js/render.js dialogs.js ui-settings.js ships-art.js   繪製、對話框、工具列、艦艇 SVG
 js/pvp.js           連線對戰（PeerJS）
 js/board-canvas.js  R5 畫布棋盤：格子／艦艇／標記／火焰畫在 <canvas class="bcv">，爆炸、水柱、環波、火花畫在 <canvas class="fxc">（設定「繪圖：畫布／經典」，A.cv）
-js/multiui.js       多方對戰畫面（模式選單、縮圖、核彈/必殺技選單、事件播放 mPlay、結算）；規則在 core/multi.js
+js/multiui.js       多方對戰畫面（模式選單、縮圖、核彈／必殺技按鈕、事件播放 mPlay、結算）；規則在 core/multi.js
 js/mobile.js        手機橫式（compact）：選單抽屜、全螢幕、直放提示
 js/main.js          啟動、熱重載、測試掛鉤（?test=1 時 window.__t）
 tools/              data-check.html、locale-check.html、multi-lab.html（都可雙擊開啟或用本機伺服器）
@@ -58,7 +58,7 @@ phase（畫面）：setup → menu / player → anim → enemy → between → �
 `takeTurnEvents()` 把核心提早算好的聲納提示暫存，等回合真的切換才顯示。
 
 ## 規則重點（細節見 迷你海戰_規則說明書）
-- 戰役：`NV.data.campaigns[i] = {n, turns, skills[], fleet[], radar?}`。每回合 first 先、另一方後，第二個行動完成才進下一回合。
+- 戰役：`NV.data.campaigns[i] = {n, turns, fleet[], radar?}`（R7.1 起沒有 `skills[]`；技能時機改由 `data/skills.js` 的 `first／cd／max` 決定）。每回合 first 先、另一方後，第二個行動完成才進下一回合。
 - 亂數順序（會影響種子重播與連線同步，**不要隨便改**）：部署 → 開戰時 `hashSeed(seed,7777)` 重設 → 每次攻擊依序：攔截判定、潛航種子 ds、自爆偏移（+神風目標）。`tests/golden.js` 與 `tests/core_golden.js` 靠它擋住誤改。
 - 攔截率、雷達、連線與多方常數都在 `data/rules.js`。
 - 結算（經典 1v1）：只有一方核潛存活 → 該方勝；雙方核潛都沉 → 比存活艦艇數；都活 → 平手；勝負由 `CG.settle`。
@@ -82,7 +82,7 @@ PeerJS 點對點，**指令同步**：兩端用同一個核心與房主的亂數
 ## 測試（Node + Playwright；先 `npm i playwright`，再 `python3 -m http.server 8769`/`8767` 另開）
 | 指令 | 內容 |
 |---|---|
-| `node tests/core_golden.js` | **不需瀏覽器**：核心打 40 場黃金對局，逐回合雜湊要與 `tests/golden/v22.json` 相同 |
+| `node tests/core_golden.js` | **不需瀏覽器**：核心打 40 場黃金對局，逐回合雜湊要與 `tests/golden/r71.json`（R7.1 冷卻制基準）相同；規則有意改變時 `--record` 重錄，並會印出與舊 v22 基準的結果差異 |
 | `node tests/multi.js` | **不需瀏覽器**：多方模式 46 項（耐久、順序、淘汰、核彈、最後一擊、電腦對打 48 局） |
 | `bash tests/run_all.sh`（`fast` 只跑不需瀏覽器的） | 一鍵跑完整測試，列出每項 PASS/FAIL 與秒數（約 8 分鐘；最慢的是 `seed` 約 3.5 分） |
 | `node tests/intercept_rate.js` | 普通攻擊攔截率（單機電腦 1/16，其餘 1/12）：核心跑 20 萬次實測 |
@@ -91,7 +91,8 @@ PeerJS 點對點，**指令同步**：兩端用同一個核心與房主的亂數
 | `node tests/multi_fast.js` | 多方快轉：我的隊伍全滅後自動快轉並出現結算；有快轉按鈕 |
 | `node tests/canvas_board.js` | 畫布棋盤：艦艇／命中標記有畫出來、特效粒子會清空、切「經典」回到 DOM 版再切回來 |
 | `node tests/multi_ui.js free3 45` | 多方畫面：隨機操作 45 次行動（可改模式 duo/free3/twoone/free4、行動數），不可出現錯誤 |
-| `node tests/golden.js check` | 瀏覽器版黃金測試（畫面層＋核心，40 局） |
+| `node tests/golden.js check` | 瀏覽器版黃金測試（畫面層＋核心，40 局），直接和**核心錄的** `r71.json` 比對：畫面與核心逐回合必須一致 |
+| `node tests/skill_bar.js` | R7.1 上方列技能按鈕：冷卻中顯示、可用出現（含次數）、選取／取消、獵殺需確認、攔截網展開後消失、用完不再出現 |
 | `node tests/smoke.js` `features.js` `radar_bonus.js` `seed.js` | 單人功能、技能、雷達、敗者福利、種子 |
 | `node tests/pvp_rejoin.js` | 對手重新整理後用同一代碼重新加入（房主舊連線還開著）：雙方要重置成新的一場並能開打 |
 | `node tests/pvp.js` `pvp2.js` `pvp_muse.js` `pvp_sync.js` | 連線（假 Peer）：完整局、丟包重送、指令同步與故意弄壞後自動重新同步 |
@@ -107,7 +108,7 @@ PeerJS 點對點，**指令同步**：兩端用同一個核心與房主的亂數
 - 格子仍是透明 `<button>`（點擊、鍵盤、讀屏、觸控都不變）；`paintBoard` 照舊設定每格的 class，`board-canvas.js` 讀這些 class 畫出畫面，艦艇由 `shipSVG` 轉成圖片後依格子大小快取。內容沒變就不重畫。
 - 動畫迴圈只在有火焰／沉沒動畫／粒子時跑（約 30fps，頁面隱藏時暫停）；**省電模式或「減少動畫」時不跑迴圈、不放粒子**，標記靜態畫出。
 - 飛機、飛彈等飛行動畫（`animateAttack` 的 DOM 元素）這一版仍是原本的 CSS 做法。經典版（DOM/CSS）保留，設定可切換。
-- golden 基準（v22）是用舊的普通攔截率 1/12 錄的，所以 golden 測試會把 `intercept.normal` 暫時設回 1/12；正式規則的機率由 `intercept_rate.js` 負責。
+- golden 基準（r71）採用 `intercept.normal` 1/12、單機電腦 `normalAI` 1/16。舊的 v22 基準（每 5 回合一次技能、電腦 1/12）保留在 `tests/golden/v22*.json*` 當歷史，不再用於比對。
 - 測試注意：golden 測試用 Playwright 假時鐘，粒子迴圈在假時鐘下會明顯變慢，所以該測試開省電模式（`mnb-lite=1`）。
 
 ## 路線（R3 完成後）
@@ -120,3 +121,31 @@ R4 手機介面 → R5 Canvas/Pixi 棋盤 → R6 素材流程 → R7 技能冷�
 - sw 策略：安裝時預先快取全部檔案（約 6 MB）、之後一律快取優先；影片自行回 206。外部請求（PeerJS 雲端）不攔。
 - 上到 Claude 作品頁時**不要**放 sw.js／manifest／icons（作品頁常更新，快取會讓人看到舊版）。
 - 單機攔截率：`intercept.normalAI`（電腦 1/16），其餘普通攻擊 `intercept.normal`（1/12）。
+
+## 素材規則（R6）
+- 規則全文：`素材規則.md`。檢查工具：`python3 tools/check_assets.py`（專案素材）、`python3 tools/check_assets.py --package 公開包.zip`（打包後確認沒夾帶私人素材）；已接進 `tests/run_all.sh`。
+- 私人素材不放進專案：老師用遊戲內「自訂素材」載入（存在該瀏覽器的 IndexedDB），不進公開包、不進 PWA 快取。
+
+## 技能冷卻（R7.1）
+- 狀態：`side.sk[key] = {n 已用次數, at 下次可用回合}`（`core/rules.js` 的 `newSk／skillOptions／useSkill／trimCooldown`）；回合＝單機 `G.turn`、多方 `acts+1`。`CG.hash`／`MU.hash` 含 `sk`，連線同步會檢查。
+- 單機沒有 `menu` 階段了：一律 `player` 階段，技能按鈕在狀態列（`render.js skillBar`）；`chooseSkill(mode)` 切換、`fireHunter()` 確認發動；多方對應 `mPick／mFireHunter`。
+- 連線：對手的攔截網訊息收到時由 `pvp.js` 呼叫 `useSkill`，雙方冷卻狀態一致。
+- 電腦：`R.skillOptions` 篩出可用技能，再以 `aiSkillUse` 機率決定要不要用（`enemyPlan`／`M.aiPlan`）。
+- R7.2 隨機事件的「補給空投」會用 `R.trimCooldown`。
+
+## 隨機事件（R7.2）
+- 資料 `data/events.js`（on/start/chance/kinds）；規則在 `js/core/rules.js`：`eventTick`（每回合開頭，單機 `startTurn`、多方 `M.after` 回合繞圈處呼叫）、`fogged`、`evStr`。事件用獨立亂數 `mulberry(hashSeed(seed, 5000+turn))`，不動 `G.rng`；風暴偏移用 `G.rng.int(4)`（兩端同步，`roll.dr` 供重播）。
+- 事件狀態 `G.event / G.evLast` 進 `hash`、`serialize`、`adopt`。
+- 畫面：`render.js` 加 `fog` class 與 `#evBadge`；`board-canvas.js` 畫霧；`game.js announceEvent`、`multiui.js mEvent`。
+- 測試：`tests/events.js`（核心）、`core_golden --events`（r72 基準，事件關閉時仍等於 r71）、`tests/event_ui.js`（畫面）。
+- 事件開關：`eventTick` 只在 `G.multi || G.pvp || G.cfg.events` 時作用（單人戰役看 `data/campaigns.js` 的 `events`）；測試網址 `?test=1` 預設關閉事件，`&events=1` 會把每一關都標成有事件。連線戰場範圍：`rules.pvpMinCamp`～`pvpMaxCamp`。
+
+## 戰役升級（R7.3）
+- 資料 `data/upgrades.js`。核心 `R.modOf(G, up)` 算出玩家方 `side.mod`（`hp/max/cd/blocks/sonar`），只有單人戰役（非 pvp、非 multi）才有；`R.skMax/skCd/sonarT/radarN` 讀它；`fire()` 對有 `mod.hp` 的艦艇用 `side.dmg[格]` 計數（map 仍是 3＝受損）。`GM.setUp(G, up)`：連線對戰開始時清除。
+- 畫面 `js/upgrades.js`：存檔 `mnb-up`、`upAward`（領點）、`openUpgrades`。`finish()` 領點，`showAdvance/showResultNow` 顯示；`newGame` 傳 `up: upLevels()`。
+- 測試：`tests/upgrades.js`（核心）、`tests/upgrade_ui.js`（畫面）；黃金基準改為 `r73.json`（空襲 1 次、大錘 2 次）與 `r72.json`（事件版，同樣重錄）。
+
+## R7.4（第一批）
+- `data/upgrades.js` 改成 `items` 清單（id/cat/cost/req/gate/soon＋效果欄位）；`G.up` 是已購買 id 陣列；`R.modOf` 彙整成 `side.mod`（hp/max/cd/blocks/sonar/power/airPlus/hammerPlus/icptAir/icptNormal/see/phantom）。存檔 `mnb-up`＝{ pts, own, got, reach }（`reach`＝玩到的最遠戰役，用來解鎖 gate）。
+- `R.fire(G, side, cells, dmg)`：dmg 1 普通／2 必殺技／99 核彈；耐久來源 `side.armor`（敵方，戰役 6 起）或 `side.mod.hp`（玩家升級）；`R.pattern(..., who)` 依攻擊方的 mod 擴大範圍。
+- 戰役 `turns: 0`＝沒有回合限制（核心 `G.last = Infinity`，UI `LAST = Infinity`，`isFinite(LAST)` 決定要不要畫回合軌道）。

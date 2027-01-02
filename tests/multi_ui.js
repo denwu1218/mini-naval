@@ -17,15 +17,12 @@ const key = process.argv[2] || 'duo', MAXACT = +(process.argv[3] || 45);
   while (steps++ < 9000) {
     const st = await p.evaluate(() => { const S = __t.getS(); return { ph: S.phase, act: S.actor, over: !!S.mres, actions: S.actions, nukeOk: NV.core.multi.nukeReady(S, 0) }; });
     if (st.over || st.ph === 'over' || st.actions >= MAXACT) break;
-    if (st.ph === 'menu') {
-      const opts = await p.$$('#dialog .opt:not([disabled])');
-      if (!opts.length) { await p.waitForTimeout(100); continue; }
-      const pick = opts[Math.floor(Math.random() * opts.length)]; await pick.click(); await p.waitForTimeout(100); continue;
-    }
     if (st.ph === 'player') {
       if (shot === 0 && st.actions > 0) { await p.screenshot({ path: `/tmp/m_${key}_play.png` }); shot = 1; }
       await p.evaluate(() => {
         const S = __t.getS();
+        const o = NV.core.multi.skillOptions(S, 0);   // R7.1：技能在上方列，可用時隨機選一個（獵殺要按確認）
+        if (!S.mode && o.length && Math.random() < .5) { const m = o[Math.floor(Math.random() * o.length)]; __t.mPick(m); if (m === 'hunter') { __t.mFireHunter(); return; } }
         if (NV.core.multi.nukeReady(S, 0) && !S.mode && Math.random() < .5) S.mode = 'nuke';
         const en = document.querySelectorAll('#thumbs .thumb:not(.ally):not(.dead)');
         if (en.length && Math.random() < .3) en[Math.floor(Math.random() * en.length)].click();

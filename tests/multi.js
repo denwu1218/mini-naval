@@ -4,7 +4,7 @@ const ROOT = path.join(__dirname, '..');
 function load() {
   const ctx = { console, Math }; ctx.window = ctx; vm.createContext(ctx);
   vm.runInContext('var NV={data:{}};', ctx);
-  ['data/ships.js','data/skills.js','data/campaigns.js','data/rules.js','js/core/rng.js','js/core/rules.js','js/core/game.js','js/core/multi.js']
+  ['data/ships.js','data/skills.js','data/campaigns.js','data/rules.js','data/events.js','js/core/rng.js','js/core/rules.js','js/core/game.js','js/core/multi.js']
     .forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }));
   return vm.runInContext('NV', ctx);
 }
@@ -68,12 +68,36 @@ function playAI(opts) {
   ok('出手後換下一位（B1＝side 2）', G.actor === 2);
   ok('重複打同一格（未命中）被拒', (() => { G.actor = 0; G.pos = 0; const m = G.sides[2].map[0][0]; return m === 1 ? M.validate(G, 0, { target: 2, r: 0, c: 0 }) === 'attacked' : true; })());
 }
-// 4. 必殺技時機：自己的第 5 次行動
+// 4. 必殺技時機（R7.1 冷卻制）：空襲第 6 次、大錘第 5 次、獵殺／攔截網第 8 次行動起可用；用完進入冷卻、次數有上限
 {
   const G = newG({ camp: 3, seed: 3, teams: [0, 1] });
-  let seen = [];
-  for (let i = 0; i < 12 && G.phase === 'play'; i++) { seen.push(M.skillOptions(G, G.actor).length > 0); const who = G.actor; const [r, c] = (() => { const d = G.sides[1 - who]; for (let a = 0; a < G.n; a++) for (let b = 0; b < G.n; b++) if (!d.map[a][b]) return [a, b]; })(); M.act(G, who, { target: 1 - who, r, c }); }
-  ok('每方第 5 次行動才有必殺技（兩方交替：第 9、10 次行動）', seen.map((x, i) => x ? i : -1).filter(i => i >= 0).join() === '8,9', seen.join());
+  const D = NV.data.skills, opts = n => { G.sides[0].acts = n - 1; return M.skillOptions(G, 0); };
+  ok('第 4 次行動：沒有任何技能', opts(4).length === 0, opts(4).join());
+  ok('第 5 次行動：只有大錘', opts(5).join() === 'hammer', opts(5).join());
+  ok('第 6 次行動：大錘＋空襲', opts(6).slice().sort().join() === 'air,hammer', opts(6).join());
+  ok('第 8 次行動：全部技能', opts(8).slice().sort().join() === 'air,hammer,hunter,shield', opts(8).join());
+  // 用掉大錘（第 5 次）→ 第 5+5=10 次才再可用
+  R.useSkill((G.sides[0].acts = 4, G), 0, 'hammer');
+  ok('大錘用過後冷卻中（第 6～9 次沒有）', [6, 7, 8, 9].every(n => !opts(n).includes('hammer')), [6, 7, 8, 9].map(n => opts(n).includes('hammer')).join());
+  ok('大錘冷卻完畢（第 10 次又出現）', opts(10).includes('hammer'));
+  // 次數上限：大錘最多 3 次
+  G.sides[0].sk.hammer.n = D.hammer.max; ok('大錘用滿次數後不再出現', !opts(40).includes('hammer'));
+  G.sides[0].sk.air.n = D.air.max; ok('空襲用滿 2 次後不再出現', !opts(40).includes('air'));
+  // 攔截網：展開後不再出現；來源艦被擊沉後不出現
+  const sd = G.sides[0]; sd.shield = true; ok('攔截網展開後不再出現', !opts(20).includes('shield')); sd.shield = false;
+  R.getShip(sd, 'interceptor').sunk = true; ok('攔截艦被擊沉後攔截網消失', !opts(20).includes('shield')); R.getShip(sd, 'interceptor').sunk = false;
+  // 補給（R7.2 用）：縮短冷卻不會早於現在、用滿的不能縮
+  sd.sk.hammer.n = 1; sd.sk.hammer.at = 14; sd.acts = 9; ok('冷卻縮短 1 回合', R.trimCooldown(G, 0, 'hammer', 1) && sd.sk.hammer.at === 13);
+  sd.sk.hammer.at = 10; ok('已可用的技能縮短冷卻無效果', !R.trimCooldown(G, 0, 'hammer', 1));
+  // 指紋要看得到冷卻狀態（同步用）
+  const h1 = M.hash(G); sd.sk.air.at += 1; ok('冷卻狀態會改變同步指紋', M.hash(G) !== h1);
+  // 實際打一場：技能只在合法時被接受；沒冷卻完畢的被拒
+  const G2 = newG({ camp: 3, seed: 5, teams: [0, 1] });
+  ok('第 1 次行動用大錘被拒', M.validate(G2, 0, { target: 1, mode: 'hammer', r: 3, c: 3 }) === 'noSkill');
+  G2.sides[0].acts = 4;
+  ok('第 5 次行動用大錘合法', M.validate(G2, 0, { target: 1, mode: 'hammer', dir: 'h', r: 3, c: 3 }) === null);
+  const ev = M.act(G2, 0, { target: 1, mode: 'hammer', dir: 'h', r: 3, c: 3 });
+  ok('用完後大錘進入冷卻並記次數', G2.sides[0].sk.hammer.n === 1 && G2.sides[0].sk.hammer.at === 10 && ev.some(e => e.t === 'attack'), JSON.stringify(G2.sides[0].sk.hammer));
 }
 // 5. 淘汰與跳過
 {

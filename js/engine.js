@@ -7,7 +7,7 @@ const getShip = (side, key) => R.getShip(side, key);
 const okShip = (side, key) => R.okShip(side, key);
 const suicideTargets = side => R.suicideTargets(side);
 const shipAt = (side, r, c) => R.shipAt(side, r, c);
-const pattern = (mode, dir, r, c) => R.pattern(S, mode, dir, r, c);
+const pattern = (mode, dir, r, c) => R.pattern(S, mode, dir, r, c, S.pvp || S.multi ? null : S.me);
 const radarBlocks = side => R.radarBlocks(S, side);
 const playerShieldRate = () => R.playerShieldRate(S);
 const shieldBlocks = (def, mode) => R.shieldBlocks(S, S.sides.indexOf(def), mode);

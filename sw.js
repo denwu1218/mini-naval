@@ -2,7 +2,7 @@
    策略：第一次連網時把全部檔案存起來；之後一律先用存好的（離線可玩）。
    有新版本時（VERSION 不同）：背景下載新檔，下次開啟遊戲就換新。
    影片需要支援 Range 請求（拖曳／播放），所以這裡自己切片回應 206。 */
-const VERSION = '6822dec8f8b5';
+const VERSION = 'd67278a0974e';
 const CACHE = 'mini-naval-' + VERSION;
 const FILES = [
  "./",
@@ -25,9 +25,11 @@ const FILES = [
  "assets/win.mp4",
  "css/style.css",
  "data/campaigns.js",
+ "data/events.js",
  "data/rules.js",
  "data/ships.js",
  "data/skills.js",
+ "data/upgrades.js",
  "data/validate.js",
  "icons/apple-touch-icon.png",
  "icons/icon-192.png",
@@ -51,6 +53,7 @@ const FILES = [
  "js/render.js",
  "js/ships-art.js",
  "js/ui-settings.js",
+ "js/upgrades.js",
  "js/core/game.js",
  "js/core/multi.js",
  "js/core/rng.js",

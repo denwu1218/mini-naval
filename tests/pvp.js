@@ -17,10 +17,12 @@ await A.click('#pvpBtn');await A.click('#pvpHost');await A.waitForTimeout(200);
 await B.click('#pvpBtn');await B.fill('#pvpCode','ABC');await B.click('#pvpJoin');await B.waitForTimeout(320);
 await A.click('text=部署完成');await B.click('text=部署完成');for(const p of [A,B]) await p.evaluate(()=>__t.setLast(9));
 await A.waitForTimeout(240);
-async function mv(p){ await p.waitForFunction(()=>['player','menu','over'].includes(__t.getS().phase),null,{timeout:60000});
+async function mv(p){ await p.waitForFunction(()=>['player','over'].includes(__t.getS().phase),null,{timeout:60000});
   let ph=await p.evaluate(()=>__t.getS().phase); if(ph==='over')return false;
-  if(ph==='menu'){ const ms=await p.$$eval('#dialog .opt:not([disabled])',e=>e.map(x=>x.dataset.m)); const pick=ms.includes('shield')?'shield':(ms.find(m=>m==='hunter')||ms.find(m=>m==='air')||''); await p.click(`#dialog .opt[data-m="${pick}"]`); await p.waitForTimeout(120);
-    ph=await p.evaluate(()=>__t.getS().phase); if(ph==='anim'||ph==='enemy')return true; await p.waitForTimeout(600); }
+  if(ph==='player'){   // R7.1：技能在上方列，可用就優先用（攔截網 > 獵殺 > 空襲 > 大錘）
+    const pick=await p.evaluate(()=>{const S=__t.getS(),o=NV.core.game.skillOptions(S);const m=o.includes('shield')?'shield':(o.includes('hunter')?'hunter':(o.includes('air')?'air':(o.includes('hammer')?'hammer':null)));if(!m||(S.mode&&m!=='shield'))return null;__t.chooseSkill(m);if(m==='hunter')__t.fireHunter();return m});
+    if(pick){ await p.waitForTimeout(150); ph=await p.evaluate(()=>__t.getS().phase); if(ph==='anim'||ph==='enemy')return true; await p.waitForTimeout(600); }
+  }
   if(await p.evaluate(()=>__t.getS().phase)!=='player') {return true}
   const i=await p.evaluate(()=>{const S=__t.getS(),n=S.enemy.map.length;if(S.turn===1&&!window.__sunkTry){window.__sunkTry=1;const sb=S.enemy.ships.find(x=>x.key==='sub');return sb.cells[0][0]*n+sb.cells[0][1]}for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!S.enemy.map[r][c])return r*n+c;return -1});
   await p.hover(`#enemyBoard .cell >> nth=${i}`); await p.click(`#enemyBoard .cell >> nth=${i}`); await p.waitForTimeout(200);
@@ -32,8 +34,8 @@ for(const p of [A,B]) await p.click('#animBtn');
 while(guard++<200){
   const [pa,pb]=await Promise.all([A.evaluate(()=>__t.getS().phase),B.evaluate(()=>__t.getS().phase)]);
   if(pa==='over'&&pb==='over')break;
-  if(['player','menu'].includes(pa)) await mv(A);
-  if(['player','menu'].includes(pb)) await mv(B);
+  if(['player'].includes(pa)) await mv(A);
+  if(['player'].includes(pb)) await mv(B);
   await A.waitForTimeout(200);
 }
 await A.waitForTimeout(1000);

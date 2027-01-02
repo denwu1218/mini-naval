@@ -7,32 +7,22 @@ function shapeHTML(mode, dir) {
   for (let i = 0; i < 25; i++) h += `<i class="${on.has(i) ? 'on' : ''}"></i>`;
   return h + '</span>';
 }
-function openSkillMenu() {
-  const d = $('dialog'), opts = [];
-  const P = S.player, pc = getShip(P, 'carrier'), pb = getShip(P, 'battleship'), ps = getShip(P, 'sub');
-  if (!pc.sunk) opts.push(NV.t('dialogs.001', { p0: SKILLS.air.desc, p1: shapeHTML('air') }));
-  if (!pb.sunk) opts.push(NV.t('dialogs.002', { p0: SKILLS.hammer.desc, p1: shapeHTML('hammer', 'h') }));
-  if (okShip(P, 'hunter') && suicideTargets(S.enemy).length) opts.push(NV.t('dialogs.003', { p0: SKILLS.hunter.desc }));
-  if (okShip(P, 'interceptor')) {
-    if (P.shield) opts.push(NV.t('dialogs.004', { p0: S.pvp ? '1/6' : playerShieldRate() === 1 / 5 ? '1/5' : '1/6' }));
-    else opts.push(NV.t('dialogs.005', { p0: SKILLS.shield.desc }));
-  }
-  if (!ps.sunk) opts.push(NV.t('dialogs.006', { p0: LAST }));
-  opts.push(NV.t('dialogs.007'));
-  const none = !opts.some(o => o.includes('skill"'));
-  d.innerHTML = NV.t('dialogs.010', { p0: S.turn, p1: none ? NV.t('dialogs.008') : NV.t('dialogs.009'), p2: opts.join('') });
-  d.querySelectorAll('.opt:not([disabled])').forEach(b => b.addEventListener('click', () => chooseSkill(b.dataset.m || null)));
-  $('modal').hidden = false;
-  const first = d.querySelector('.opt:not([disabled])'); first && first.focus();
-}
 function showAdvance() {
   const u = UNLOCKS[S.camp];
   const art = u.kind === 'ship'
     ? `<div class="unlock-art"><div class="shipimg">${shipSVG({ key: u.key, size: SHIPS[u.key].size, h: true }, false)}</div></div>`
+    : u.kind === 'event' ? `<div class="unlock-art evart" aria-hidden="true"><span>🌫</span><span>🌬</span><span>📦</span></div>`
+    : u.kind === 'plain' ? `<div class="unlock-art evart" aria-hidden="true"><span>⚓</span></div>`
     : `<div class="unlock-art radar"><div class="sweep"></div></div>`;
-  const nm = u.kind === 'ship' ? NV.t('dialogs.011', { p0: SHIPS[u.key].name, p1: SHIPS[u.key].size }) : NV.t('dialogs.012');
+  const nm = u.kind === 'ship' ? NV.t('dialogs.011', { p0: SHIPS[u.key].name, p1: SHIPS[u.key].size }) : u.kind === 'event' ? NV.t('event.019') : u.kind === 'plain' ? NV.t('event.020') : NV.t('dialogs.012');
   $('dialog').innerHTML = NV.t('dialogs.013', { p0: S.camp + 1, p1: u.head, p2: art, p3: nm, p4: u.desc, p5: u.next, p6: S.result.reason });
   $('dialog').classList.add('unlock');
+  if (S.upGain && UPD && UPD.on) {   // 升級點數與「升級」按鈕
+    const p = document.createElement('p'); p.className = 'u-desc'; p.style.fontWeight = '700'; p.textContent = upGainLine(S.upGain);
+    $('rClose').parentNode.parentNode.insertBefore(p, $('rClose').parentNode);
+    const ub = document.createElement('button'); ub.type = 'button'; ub.className = 'btn'; ub.textContent = NV.t('up.021'); ub.addEventListener('click', openUpgrades);
+    $('rClose').parentNode.insertBefore(ub, $('rClose'));
+  }
   $('rClose').addEventListener('click', closeModal);
   $('rNext').addEventListener('click', () => newGame(S.camp + 1));
   $('modal').hidden = false;
@@ -44,7 +34,7 @@ function showResult(first) {
   if (!S.result) return;
   const outcome = S.result.outcome;
   let vid = null;
-  if (first && outcome === 'win') vid = (S.pvp || S.camp === CAMPS.length - 1) ? 'winVid' : (UNLOCKS[S.camp].kind === 'ship' ? 'fleetVid' : 'radarVid');
+  if (first && outcome === 'win') vid = (S.pvp || S.camp === CAMPS.length - 1) ? 'winVid' : (UNLOCKS[S.camp].kind === 'ship' ? 'fleetVid' : UNLOCKS[S.camp].kind === 'radar' ? 'radarVid' : null);   // 事件、一般過關暫無過場影片
   if (vid && vidOK()) {
     const tok = S; closeModal();
     playVideo(assetURL(vid)).then(() => { if (S === tok && S.phase === 'over') showResultNow(first); });
@@ -90,9 +80,10 @@ function showResultNow(first) {
     if (!first) el.style.animation = 'none', el.style.background = '#000', el.querySelector('.after').style.animation = 'fadein .3s forwards';
     if (first) sadMode(true); else if (!A.sad) sadMode(true);
   }
+  if (outcome === 'win' && S.upGain && UPD && UPD.on) { const p = document.createElement('p'); p.className = 'u-desc'; p.style.cssText = 'text-align:center;font-weight:700'; p.textContent = upGainLine(S.upGain); const a = el.querySelector('.after') || el; a.insertBefore(p, a.firstChild); }
   document.body.appendChild(el);
   $('rClose').addEventListener('click', () => el.remove());
-  $('rAgain').addEventListener('click', () => newGame(outcome === 'win' ? 0 : S.camp));
+  $('rAgain').addEventListener('click', () => { if (outcome === 'win') upResetAll(); newGame(outcome === 'win' ? 0 : S.camp); });   // 通關戰役 10 後重新開始：升級歸零
   $('rAgain').focus();
 }
 const TROPHY = `<svg viewBox="0 0 240 300" aria-hidden="true">
@@ -161,7 +152,7 @@ function showDraw() {
   $('modal').hidden = false;
   $('rAgain').focus();
 }
-function closeModal() { $('modal').hidden = true; $('dialog').classList.remove('unlock', 'assets'); const e = $('ending'); if (e) e.remove(); }
+function closeModal() { $('modal').hidden = true; $('dialog').classList.remove('unlock', 'assets', 'upg'); const e = $('ending'); if (e) e.remove(); }
 let toastTimer;
 function toast(text, kind) {
   const t = $('toast');

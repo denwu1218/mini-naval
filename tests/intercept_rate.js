@@ -2,7 +2,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), ctx = { console, Math }; ctx.window = ctx; vm.createContext(ctx);
 vm.runInContext('var NV={data:{}};', ctx);
-['data/ships.js', 'data/skills.js', 'data/campaigns.js', 'data/rules.js', 'js/core/rng.js', 'js/core/rules.js', 'js/core/game.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }));
+['data/ships.js', 'data/skills.js', 'data/campaigns.js', 'data/rules.js', 'data/events.js', 'js/core/rng.js', 'js/core/rules.js', 'js/core/game.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f }));
 const NV = vm.runInContext('NV', ctx), R = NV.core.rules, GM = NV.core.game, N = 200000;
 let ok = true;
 const chk = (n, v, w) => { console.log(n, '=', v, '應為', w); if (v !== w) ok = false; };

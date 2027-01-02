@@ -11,7 +11,7 @@ for(const f of fs.readdirSync(path.join(root,'js')).filter(f=>f.endsWith('.js')&
   const noc=s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:'"`])\/\/.*$/gm,'$1');
   noc.split('\n').forEach((l,i)=>{if(/[\u4e00-\u9fff]/.test(l))fail(`${f}:${i+1} 仍有寫死的中文：${l.trim().slice(0,60)}`)});
 }
-for(const f of ['ships','skills','campaigns','rules']){const t=fs.readFileSync(path.join(root,'data',f+'.js'),'utf8');for(const m of t.matchAll(/'([a-z_]+\.\d{3})'/g))used.add(m[1]);}
+for(const f of ['ships','skills','campaigns','rules','events','upgrades']){const t=fs.readFileSync(path.join(root,'data',f+'.js'),'utf8');for(const m of t.matchAll(/'([a-z_]+\.\d{3})'/g))used.add(m[1]);}
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 for(const m of html.matchAll(/data-i18n(?:-html|-attr-[\w-]+)?="([^"]+)"/g))used.add(m[1]);
 for(const k of used)if(!(k in base))fail('zh-TW 缺鍵 '+k);
