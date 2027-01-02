@@ -50,13 +50,17 @@
   function armorOf(side, hp) { const a = {}; side.ships.forEach(s => { if (s.key !== 'sub') a[s.key] = hp === true ? 2 : hp; }); return a; }
   const skMax = (side, k) => NV.data.skills[k].max + ((side.mod && side.mod.max[k]) || 0);
   const skCd = (side, k) => Math.max(NV.data.skills[k].cd ? 1 : 0, NV.data.skills[k].cd + ((side.mod && NV.data.skills[k].cd && side.mod.cd) || 0));
-  const sonarT = G => G.rules.sonarTurn + ((G.sides[G.me].mod && G.sides[G.me].mod.sonar) || 0);
-  const radarN = G => G.rules.radarBlocks + ((G.sides[G.me].mod && G.sides[G.me].mod.blocks) || 0);
+  /* 偵查艦（戰役 6 起）：艦隊裡有偵查艦的話，它活著，雷達強化（輔助雷達／超聲波）才有效；沉了本場失效 */
+  const scoutOk = G => { const me = G.sides[G.me]; return !G.fleet.some(f => f.key === 'scout') || !!(getShip(me, 'scout') && !getShip(me, 'scout').sunk); };
+  const sonarT = G => G.rules.sonarTurn + ((G.sides[G.me].mod && scoutOk(G) ? G.sides[G.me].mod.sonar : 0) || 0);
+  const radarN = G => G.rules.radarBlocks + ((G.sides[G.me].mod && scoutOk(G) ? G.sides[G.me].mod.blocks : 0) || 0);
+  const rainNow = G => !!(G.event && G.event.kind === 'rain');   // 暴風雨：必殺技、核彈不能用，普通攻擊無效
   const makeSide = (G, id) => ({ id, ships: placeFleet(G), map: Array.from({ length: G.n }, () => Array(G.n).fill(0)), shield: false, radar: [], ghost: [], sk: newSk(), mod: id === 'player' ? modOf(G, G.up) : null });
   const turnIdx = (G, who) => G.multi ? G.sides[who].acts + 1 : G.turn;
   /* 這一回合 who 可以用的技能（艦艇還活著、次數沒用完、冷卻完畢；獵殺還要對方有可自爆攻擊的目標；攔截網已展開就不再出現） */
   function skillOptions(G, who, foes) {
     const side = G.sides[who], t = turnIdx(G, who), out = [];
+    if (rainNow(G)) return out;
     for (const [k, d] of Object.entries(NV.data.skills)) {
       const st = side.sk && side.sk[k];
       if (!st || !okShip(side, d.ship) || st.n >= skMax(side, k) || t < st.at) continue;
@@ -113,7 +117,8 @@
     if (G.turn < E.start) return ev;
     const rnd = C.mulberry(C.hashSeed(G.seed, 5000 + G.turn));
     if (rnd() >= E.chance) return ev;
-    const kinds = Object.keys(E.kinds).filter(k => k !== G.evLast), kind = kinds[Math.floor(rnd() * kinds.length)], d = E.kinds[kind];
+    const pool = Array.isArray(G.cfg && G.cfg.events) && !G.multi && !G.pvp ? G.cfg.events : Object.keys(E.kinds).filter(k => !E.kinds[k].only);   // 戰役可以自訂事件池；標 only 的事件（暴風雨）只在指定的關卡出現
+    const kinds = pool.filter(k => k !== G.evLast), kind = kinds[Math.floor(rnd() * kinds.length)], d = E.kinds[kind];
     const dur = d.dur[0] + Math.floor(rnd() * (d.dur[1] - d.dur[0] + 1));
     G.evLast = kind;
     if (kind === 'supply') {   // 瞬間事件：雙方海域各藏 1～2 個補給點（看不見；誰先打中對方海域上的點，誰得到補給，一直留到被挖走）
@@ -177,6 +182,39 @@
       }
       if (kind === 'trim') Object.keys(NV.data.skills).forEach(k => { if (sd.sk[k] && okShip(sd, NV.data.skills[k].ship) && trimCooldown(G, who, k, 1)) skills.push(k); });
       ev.push({ t: 'supplyGet', who, def: defIdx, r: x.r, c: x.c, kind, skills, fixed });
+    });
+    return ev;
+  }
+
+  /* 修理艦（R7.6）：每回合開始，有修理艦活著的一方，隨機修復一格耐久（受損格＋1；被打死的格子復活成剩 1 點）。亂數不碰 G.rng */
+  function repairTick(G) {
+    const ev = [];
+    if (!G.fleet.some(f => f.key === 'repair')) return ev;
+    G.sides.forEach((sd, i) => {
+      if (sd.eliminated || !okShip(sd, 'repair')) return;
+      const us = repairUnits(G, sd); if (!us.length) return;
+      const rnd = C.mulberry(C.hashSeed(G.seed, 6000 + G.turn * 4 + i)), u = us[Math.floor(rnd() * us.length)], key = u.s.key;
+      const cell = applyRepair(G, sd, u);
+      ev.push({ t: 'repair', side: i, ship: key, r: cell[0], c: cell[1] });
+    });
+    return ev;
+  }
+  /* 洋流（R7.6，戰役 6）：布陣完成後、第一回合前，每艘船隨機方向偏移 1～2 格；出界或撞到別艘就換方向，四個方向都不行就留在原位。亂數由種子決定 */
+  function currentShift(G) {
+    const N = G.n, DIR = [[-1, 0], [1, 0], [0, -1], [0, 1]], ev = [];
+    G.sides.forEach((sd, i) => {
+      const rnd = C.mulberry(C.hashSeed(G.seed, 8100 + i)), moves = [];
+      sd.ships.forEach(s => {
+        const dist = 1 + Math.floor(rnd() * 2), order = [0, 1, 2, 3];
+        for (let k = 3; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+        const others = new Set(); sd.ships.forEach(o => { if (o !== s) o.cells.forEach(([a, b]) => others.add(a * N + b)); });
+        for (const di of order) {
+          const cells = s.cells.map(([a, b]) => [a + DIR[di][0] * dist, b + DIR[di][1] * dist]);
+          if (cells.some(([a, b]) => a < 0 || b < 0 || a >= N || b >= N || others.has(a * N + b))) continue;
+          moves.push({ key: s.key, dr: DIR[di][0] * dist, dc: DIR[di][1] * dist }); s.cells = cells; break;
+        }
+      });
+      ev.push({ t: 'current', side: i, moves });
     });
     return ev;
   }
@@ -309,5 +347,5 @@
     pick.seed = (rnd() * 2147483647) | 0;
     return pick;
   }
-  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, claimSupply, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
+  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, claimSupply, repairTick, currentShift, rainNow, scoutOk, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
 })();

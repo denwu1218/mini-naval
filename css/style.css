@@ -600,3 +600,10 @@ body.pvsmall .board-panel.zoomed .board-wrap{max-width:none}
 .weapon .sk-left{display:inline;font-size:10px}
 @keyframes skReady{0%,100%{box-shadow:0 0 6px rgba(227,171,74,.4);transform:scale(1)}50%{box-shadow:0 0 22px rgba(255,220,120,.95);transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){.controls .btn.skill.ready{animation:none;outline:3px solid #ffe08a}}
+
+/* R7.6 暴風雨：整個畫面變暗、雨絲、標籤 */
+html.ev-rain .evbadge { background: rgba(60,80,120,.45); border-color: rgba(120,160,230,.8); color: #d6e6ff; }
+html.ev-rain .board-wrap { filter: brightness(.72) saturate(.8); animation: stormShake 2.4s ease-in-out infinite; }
+html.ev-rain .board-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(100deg, rgba(200,220,250,.22) 0 1px, rgba(200,220,250,0) 1px 9px); mix-blend-mode: screen; z-index: 6; animation: rainFall .5s linear infinite; }
+@keyframes rainFall { from { background-position: 0 0; } to { background-position: -18px 42px; } }
+@media (prefers-reduced-motion: reduce) { html.ev-rain .board-wrap, html.ev-rain .board-wrap::after { animation: none; } }

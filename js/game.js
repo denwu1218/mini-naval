@@ -81,16 +81,26 @@ function startBattle() {
 function takeTurnEvents(ev) {
   const so = ev.find(e => e.t === 'sonar');
   if (so) { S.pendSonar = so.box; S.sonar = null; }
-  const evs = ev.filter(e => e.t === 'eventStart' || e.t === 'eventEnd');
+  const evs = ev.filter(e => e.t === 'eventStart' || e.t === 'eventEnd' || e.t === 'current' || e.t === 'repair');
   if (evs.length) S.pendEv = (S.pendEv || []).concat(evs);   // 隨機事件：等下一回合開始時再公布
 }
 /* 隨機事件公布（單機／連線在回合開頭；多方在事件播放時）：寫紀錄、跳提示、響一聲 */
 const evSide = i => S.multi ? mName(i) : (i === S.me ? NV.t('event.013') : NV.t('event.014'));
 function announceEvent(e) {
+  if (e.t === 'current') {   // 洋流（戰役 6）：只公布我方被推到哪；敵方只說有被推動
+    if (e.side !== S.me) { addLog('sys', NV.t('event.038')); return; }
+    const dn = (dr, dc) => (dr < 0 ? NV.t('event.033') : dr > 0 ? NV.t('event.034') : dc < 0 ? NV.t('event.035') : NV.t('event.036')), mv = e.moves.filter(x => x.dr || x.dc);
+    const m = mv.length ? NV.t('event.031', { p0: mv.map(x => NV.t('event.032', { p0: SHIPS[x.key].name, p1: dn(x.dr, x.dc), p2: Math.abs(x.dr || x.dc) })).join(NV.t('game.001')) }) : NV.t('event.037');
+    addLog('sys', m); toast(m, 'info'); SFX.ping(); return;
+  }
+  if (e.t === 'repair') {
+    if (e.side === S.me) addLog('sys', NV.t('event.039', { p0: SHIPS[e.ship].name, p1: coord(e.r, e.c) })); else addLog('sys', NV.t('event.040'));
+    return;
+  }
   const d = NV.data.events.kinds[e.kind], name = NV.t(d.name);
   if (e.t === 'eventEnd') { const m = NV.t('event.011', { p0: name }); addLog('sys', m); toast(m, 'info'); return; }
   if (e.kind === 'supply') { addLog('sys', NV.t('event.026')); toast('📦 ' + name, 'info'); SFX.chime(); return; }
-  const m = e.kind === 'fog' ? NV.t('event.007', { p0: e.dur }) : NV.t('event.008', { p0: e.dur });
+  const m = e.kind === 'fog' ? NV.t('event.007', { p0: e.dur }) : e.kind === 'rain' ? NV.t('event.029', { p0: e.dur }) : NV.t('event.008', { p0: e.dur });
   addLog('sys', m); toast(m, 'info'); SFX.ping();
 }
 /* 風暴偏移的紀錄 */
@@ -222,13 +232,14 @@ async function resolveAttack(who, spec) {
   const mid = target && target.cells[Math.floor(target.cells.length / 2)];
   const blocked = A.blocked, blast = A.blast;
   try {
-    if (mode === 'nuke') await nukeScene([me ? 'me' : 'foe']); else await animateAttack(boardId, mode, A.dir, A.r, A.c, A.cells, { blocked, blast, target, mid });
+    if (A.rain) { SFX.thunder(); await wait(900); } else if (mode === 'nuke') await nukeScene([me ? 'me' : 'foe']); else await animateAttack(boardId, mode, A.dir, A.r, A.c, A.cells, { blocked, blast, target, mid });
   } catch (e) { console.error('animateAttack failed', e); }   // 特效失敗不可讓 phase 永遠停在 anim
   if (S !== tok || S.phase !== 'anim') return;
   const res = { ...A.res, sunk: A.res.sunk.map(k => SHIPS[k].name) };
   const label = labelOf(A), pre = me ? '' : NV.t('game.030');
   const log = t => addLog(me ? 'me' : 'foe', t);
-  if (blocked) {
+  if (A.rain) { log(NV.t('event.030', { p0: pre })); }
+  else if (blocked) {
     const who2 = me ? NV.t('game.030') : NV.t('game.031');
     toast(NV.t('game.032', { p0: who2 }), 'info');
     if (blast) {

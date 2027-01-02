@@ -5,8 +5,8 @@
 #       bash tests/run_all.sh fast   只跑不需瀏覽器的測試（幾秒）
 cd "$(dirname "$0")/.." || exit 1
 export NODE_PATH=${NODE_PATH:-$(npm root -g)}
-node_tests="core_golden core_golden:--events events upgrades multi i18n_keys data_check intercept_rate"
-browser_tests="pwa skill_bar event_ui camp5 upgrade_ui r74_ui single_file canvas_board multi_ui multi_fast golden:check smoke features radar_bonus seed pvp_rejoin pvp pvp2 pvp_muse pvp_sync"
+node_tests="core_golden core_golden:--events events camp6 upgrades multi i18n_keys data_check intercept_rate"
+browser_tests="pwa skill_bar event_ui camp5 camp6_ui upgrade_ui r74_ui single_file canvas_board multi_ui multi_fast golden:check smoke features radar_bonus seed pvp_rejoin pvp pvp2 pvp_muse pvp_sync"
 fail=0
 run() { # name [arg]
   local n=${1%%:*} a=""; [ "$1" != "$n" ] && a=${1#*:}

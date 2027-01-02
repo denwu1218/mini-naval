@@ -14,5 +14,6 @@ NV.data.events = {
     fog:    { dur: [1, 3], size: 4, name: 'event.001', desc: 'event.004' },
     supply: { dur: [0, 0], trim: 1, name: 'event.002', desc: 'event.005' },
     storm:  { dur: [1, 4],          name: 'event.003', desc: 'event.006' },
+    rain:   { dur: [1, 3], only: true, name: 'event.027', desc: 'event.028' },   // 暴風雨（R7.6，只有戰役 6 的事件池有）：必殺技與核彈不能用、普通攻擊無效
   },
 };

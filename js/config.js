@@ -7,7 +7,7 @@ const PVP_MAX_CAMP = RULES.pvpMaxCamp;
 const PVP_MIN_CAMP = RULES.pvpMinCamp;   // 連線對戰只能使用此戰役（含）之後的戰場
 const PVP_WINS = RULES.pvpWins;          // 連線對戰：先贏幾局
 let N = 6, LAST = 14, SKILL_TURNS = [5, 10], CAMP = 0, FLEET = [];
-const COLS = 'ABCDEFGHIJ';
+const COLS = 'ABCDEFGHIJKL';
 /* 關卡、艦艇、技能的數字都在 data/*.js（給同學改）；這裡只把資料組成遊戲用的物件，名稱經語系檔取字。 */
 const SHIPS = {};
 Object.entries(NV.data.ships).forEach(([key, d]) => { SHIPS[key] = { key, name: NV.t(d.name), size: d.size }; });

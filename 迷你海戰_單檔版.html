@@ -613,6 +613,13 @@ body.pvsmall .board-panel.zoomed .board-wrap{max-width:none}
 @keyframes skReady{0%,100%{box-shadow:0 0 6px rgba(227,171,74,.4);transform:scale(1)}50%{box-shadow:0 0 22px rgba(255,220,120,.95);transform:scale(1.07)}}
 @media (prefers-reduced-motion:reduce){.controls .btn.skill.ready{animation:none;outline:3px solid #ffe08a}}
 
+/* R7.6 暴風雨：整個畫面變暗、雨絲、標籤 */
+html.ev-rain .evbadge { background: rgba(60,80,120,.45); border-color: rgba(120,160,230,.8); color: #d6e6ff; }
+html.ev-rain .board-wrap { filter: brightness(.72) saturate(.8); animation: stormShake 2.4s ease-in-out infinite; }
+html.ev-rain .board-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(100deg, rgba(200,220,250,.22) 0 1px, rgba(200,220,250,0) 1px 9px); mix-blend-mode: screen; z-index: 6; animation: rainFall .5s linear infinite; }
+@keyframes rainFall { from { background-position: 0 0; } to { background-position: -18px 42px; } }
+@media (prefers-reduced-motion: reduce) { html.ev-rain .board-wrap, html.ev-rain .board-wrap::after { animation: none; } }
+
 </style>
 </head>
 <body>
@@ -1166,6 +1173,26 @@ NV.register('zh-TW', '繁體中文', {
   "event.022": "工程師抵達，必殺技冷卻縮短！",
   "event.021": "本關會出現隨機事件（濃霧、補給空投、強風）：第 {p0} 回合起，每回合有機率發生，雙方條件相同。",
   "event.026": "📦 補給空投：雙方海域各藏有 1～2 個補給點（位置不明），打中就能得到補給！",
+  "config.039": "修理艦",
+  "config.040": "偵查艦",
+  "config.041": "前往風暴戰役：新艦艇、洋流、暴風雨",
+  "config.042": "新增<b>修理艦</b>與<b>偵查艦</b>（各 2 格，雙方都有）。修理艦每回合修復一格耐久；偵查艦活著，雷達強化才有效。地圖擴大為 12×12，開戰前洋流會推動艦隊，海上還會出現暴風雨。",
+  "config.043": "進入風暴戰役",
+  "event.027": "暴風雨",
+  "event.028": "暴風雨期間，雙方都不能用必殺技與核彈，普通攻擊無效（回合照樣用掉）。冷卻與修理照常，持續 1～3 回合。",
+  "event.029": "⛈ 暴風雨來襲！必殺技與核彈不能使用，普通攻擊無效（持續 {p0} 回合）。",
+  "event.030": "{p0}暴風雨中，砲彈全部落空。",
+  "event.031": "🌊 洋流推動了我方艦隊：{p0}。",
+  "event.032": "{p0}向{p1}漂 {p2} 格",
+  "event.033": "北",
+  "event.034": "南",
+  "event.035": "西",
+  "event.036": "東",
+  "event.037": "🌊 洋流來襲，但我方艦隊沒有被推動。",
+  "event.038": "🌊 洋流也推動了敵方艦隊（位置不明）。",
+  "event.039": "🔧 我方修理艦修復了{p0}的一格耐久（{p1}）。",
+  "event.040": "🔧 敵方修理艦修復了一艘船。",
+  "event.041": "⛈ 暴風雨！這回合攻擊無效、必殺技與核彈停用。點任一格，等暴風雨過去。",
   "up.001": "裝甲",
   "up.002": "攻擊強化",
   "up.003": "雷達強化",
@@ -1658,6 +1685,26 @@ NV.register('en', 'English', {
   "event.022": "Engineers arrived - skill cooldowns reduced!",
   "event.021": "Random events (fog, supply drop, gale) can happen in this battle from turn {p0}; both sides are affected equally.",
   "event.026": "📦 Supply drop: each board hides 1-2 supply points (location unknown). Hit one to claim it!",
+  "config.039": "Repair ship",
+  "config.040": "Scout ship",
+  "config.041": "To the Storm campaign: new ships, currents, rainstorms",
+  "config.042": "New: the <b>Repair ship</b> and <b>Scout ship</b> (2 cells each, both sides). The repair ship restores one durability every turn; radar upgrades only work while the scout ship is afloat. The map grows to 12×12, ocean currents shift fleets before battle, and rainstorms can hit.",
+  "config.043": "Enter the Storm campaign",
+  "event.027": "Rainstorm",
+  "event.028": "During a rainstorm neither side can use special skills or the nuke, and normal attacks have no effect (the turn is still spent). Cooldowns and repairs continue. Lasts 1-3 turns.",
+  "event.029": "⛈ Rainstorm! Skills and the nuke are disabled and normal attacks fail (for {p0} turns).",
+  "event.030": "{p0}In the rainstorm every shell misses.",
+  "event.031": "🌊 The current pushed your fleet: {p0}.",
+  "event.032": "{p0} drifted {p1} by {p2}",
+  "event.033": "north",
+  "event.034": "south",
+  "event.035": "west",
+  "event.036": "east",
+  "event.037": "🌊 A current swept through, but your fleet was not moved.",
+  "event.038": "🌊 The current also moved the enemy fleet (location unknown).",
+  "event.039": "🔧 Your repair ship restored one durability on the {p0} ({p1}).",
+  "event.040": "🔧 The enemy repair ship repaired a ship.",
+  "event.041": "⛈ Rainstorm! Attacks fail this turn; skills and the nuke are disabled. Tap any cell to wait it out.",
   "up.001": "Armor",
   "up.002": "Attack boost",
   "up.003": "Radar boost",
@@ -1783,6 +1830,8 @@ NV.data.ships = {
   sub:         { size: 2, name: 'config.003' },
   interceptor: { size: 2, name: 'config.004' },
   hunter:      { size: 3, name: 'config.005' },
+  repair:      { size: 2, name: 'config.039' },   // 修理艦（戰役 6 起）：每回合修復己方一格耐久
+  scout:       { size: 2, name: 'config.040' },   // 偵查艦（戰役 6 起）：活著，雷達強化才有效
 };
 
 </script>
@@ -1805,7 +1854,7 @@ NV.data.skills = {
 </script>
 <script>
 /* data/campaigns.js — 戰役表與解鎖畫面（要新增關卡，在 campaigns 陣列最後加一組）
-   n       棋盤邊長（n×n，最大 10，因為座標用 A～J）
+   n       棋盤邊長（n×n，最大 12，座標 A～L）
    turns   回合上限（最後一回合結算）
    （必殺技的回合與冷卻改由 data/skills.js 的 first／cd／max 決定；艦隊裡沒有對應艦艇就沒有該技能）
    fleet   這一關的艦艇（填 data/ships.js 的 key）
@@ -1813,10 +1862,12 @@ NV.data.skills = {
    radar   true＝這一關有雷達（只有單人模式）
    nuke    true＝這一關有玩家手動發射的核彈（規則同多方模式；戰役 5 起）
    armor   數字＝敵方艦艇（潛艇除外）每格耐久（戰役 6 起是 2）
-   events  true＝這一關會出現隨機事件（單人戰役才看這個；連線與多方模式一律有事件，見 data/events.js）
+   events  true＝這一關會出現隨機事件（單人戰役才看這個；連線與多方模式一律有事件，見 data/events.js）；也可以填陣列＝只會出現這幾種事件（例：['supply', 'rain']）
+   current true＝洋流：雙方布陣後、第一回合前，每艘船隨機偏移 1～2 格（戰役 6）
    unlocks 通關第 i 關後出現的解鎖畫面（第 1 項＝通關第 1 關…），鍵都在語系檔裡 */
 NV.data = NV.data || {};
 const _BASE3 = ['carrier', 'battleship', 'sub'];
+const _F6 = [..._BASE3, 'interceptor', 'hunter', 'repair', 'scout'];   // 戰役 6 起的艦隊（12×12 地圖）
 NV.data.campaigns = [
   { n: 6,  turns: 14, fleet: _BASE3,                                         title: 'config.006' },
   { n: 8,  turns: 20, fleet: [..._BASE3, 'interceptor'],                     title: 'config.007' },
@@ -1824,18 +1875,18 @@ NV.data.campaigns = [
   { n: 10, turns: 28, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.009', radar: true },
   // 戰役 5～10：有隨機事件（events: true；見 data/events.js）；turns: 0＝沒有回合限制（打到一方全滅為止）。目前內容相同，之後再逐關調整
   { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.027', radar: true, events: true },
-  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.028', radar: true, events: true, armor: 2 },
-  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.029', radar: true, events: true, armor: 2 },
-  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.030', radar: true, events: true, armor: 2 },
-  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.031', radar: true, events: true, armor: 2 },
-  { n: 10, turns: 0, nuke: true, fleet: [..._BASE3, 'interceptor', 'hunter'],           title: 'config.032', radar: true, events: true, armor: 2 },
+  { n: 12, turns: 0, nuke: true, fleet: _F6,           title: 'config.028', radar: true, armor: 2, current: true, events: ['supply', 'rain'] },
+  { n: 12, turns: 0, nuke: true, fleet: _F6,           title: 'config.029', radar: true, events: true, armor: 2 },
+  { n: 12, turns: 0, nuke: true, fleet: _F6,           title: 'config.030', radar: true, events: true, armor: 2 },
+  { n: 12, turns: 0, nuke: true, fleet: _F6,           title: 'config.031', radar: true, events: true, armor: 2 },
+  { n: 12, turns: 0, nuke: true, fleet: _F6,           title: 'config.032', radar: true, events: true, armor: 2 },
 ];
 NV.data.unlocks = [
   { kind: 'ship',  key: 'interceptor', head: 'config.010', desc: 'config.011', next: 'config.012' },
   { kind: 'ship',  key: 'hunter',      head: 'config.013', desc: 'config.014', next: 'config.015' },
   { kind: 'radar',                      head: 'config.016', desc: 'config.017', next: 'config.018' },
   { kind: 'event',                      head: 'config.033', desc: 'config.034', next: 'config.035' },   // 通關戰役 4：隨機事件
-  { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },   // 通關戰役 5～9
+  { kind: 'plain',                      head: 'config.041', desc: 'config.042', next: 'config.043' },   // 通關戰役 5：風暴戰役（R7.6）
   { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
   { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
   { kind: 'plain',                      head: 'config.036', desc: 'config.037', next: 'config.038' },
@@ -1887,6 +1938,7 @@ NV.data.events = {
     fog:    { dur: [1, 3], size: 4, name: 'event.001', desc: 'event.004' },
     supply: { dur: [0, 0], trim: 1, name: 'event.002', desc: 'event.005' },
     storm:  { dur: [1, 4],          name: 'event.003', desc: 'event.006' },
+    rain:   { dur: [1, 3], only: true, name: 'event.027', desc: 'event.028' },   // 暴風雨（R7.6，只有戰役 6 的事件池有）：必殺技與核彈不能用、普通攻擊無效
   },
 };
 
@@ -1911,7 +1963,7 @@ NV.data.upgrades = {
   gates: { armorFoe: 5, scout: 5, phantomFoe: 6, phantomMine: 7 },   // 戰役編號（0 起算）：玩到這一關才能買
 
   items: [
-    { id: 'arm1', cat: 'armor', cost: 3, name: 'up.030', hp: { carrier: 2, battleship: 2, interceptor: 2, hunter: 2 } },   // 潛艇除外（潛航機制）
+    { id: 'arm1', cat: 'armor', cost: 3, name: 'up.030', hp: { carrier: 2, battleship: 2, interceptor: 2, hunter: 2, repair: 2, scout: 2 } },   // 潛艇除外（潛航機制）
     { id: 'arm2', cat: 'armor', cost: 3, name: 'up.031', req: ['arm1'], hp: { carrier: 3, battleship: 3 } },
     { id: 'atk1', cat: 'atk', cost: 2, name: 'up.032', max: { air: 1, hammer: 1 } },
     { id: 'atk2', cat: 'atk', cost: 2, name: 'up.033', req: ['atk1'], max: { air: 1, hammer: 1 } },
@@ -1942,7 +1994,7 @@ const PVP_MAX_CAMP = RULES.pvpMaxCamp;
 const PVP_MIN_CAMP = RULES.pvpMinCamp;   // 連線對戰只能使用此戰役（含）之後的戰場
 const PVP_WINS = RULES.pvpWins;          // 連線對戰：先贏幾局
 let N = 6, LAST = 14, SKILL_TURNS = [5, 10], CAMP = 0, FLEET = [];
-const COLS = 'ABCDEFGHIJ';
+const COLS = 'ABCDEFGHIJKL';
 /* 關卡、艦艇、技能的數字都在 data/*.js（給同學改）；這裡只把資料組成遊戲用的物件，名稱經語系檔取字。 */
 const SHIPS = {};
 Object.entries(NV.data.ships).forEach(([key, d]) => { SHIPS[key] = { key, name: NV.t(d.name), size: d.size }; });
@@ -2051,13 +2103,17 @@ NV.core.makeRng = () => {
   function armorOf(side, hp) { const a = {}; side.ships.forEach(s => { if (s.key !== 'sub') a[s.key] = hp === true ? 2 : hp; }); return a; }
   const skMax = (side, k) => NV.data.skills[k].max + ((side.mod && side.mod.max[k]) || 0);
   const skCd = (side, k) => Math.max(NV.data.skills[k].cd ? 1 : 0, NV.data.skills[k].cd + ((side.mod && NV.data.skills[k].cd && side.mod.cd) || 0));
-  const sonarT = G => G.rules.sonarTurn + ((G.sides[G.me].mod && G.sides[G.me].mod.sonar) || 0);
-  const radarN = G => G.rules.radarBlocks + ((G.sides[G.me].mod && G.sides[G.me].mod.blocks) || 0);
+  /* 偵查艦（戰役 6 起）：艦隊裡有偵查艦的話，它活著，雷達強化（輔助雷達／超聲波）才有效；沉了本場失效 */
+  const scoutOk = G => { const me = G.sides[G.me]; return !G.fleet.some(f => f.key === 'scout') || !!(getShip(me, 'scout') && !getShip(me, 'scout').sunk); };
+  const sonarT = G => G.rules.sonarTurn + ((G.sides[G.me].mod && scoutOk(G) ? G.sides[G.me].mod.sonar : 0) || 0);
+  const radarN = G => G.rules.radarBlocks + ((G.sides[G.me].mod && scoutOk(G) ? G.sides[G.me].mod.blocks : 0) || 0);
+  const rainNow = G => !!(G.event && G.event.kind === 'rain');   // 暴風雨：必殺技、核彈不能用，普通攻擊無效
   const makeSide = (G, id) => ({ id, ships: placeFleet(G), map: Array.from({ length: G.n }, () => Array(G.n).fill(0)), shield: false, radar: [], ghost: [], sk: newSk(), mod: id === 'player' ? modOf(G, G.up) : null });
   const turnIdx = (G, who) => G.multi ? G.sides[who].acts + 1 : G.turn;
   /* 這一回合 who 可以用的技能（艦艇還活著、次數沒用完、冷卻完畢；獵殺還要對方有可自爆攻擊的目標；攔截網已展開就不再出現） */
   function skillOptions(G, who, foes) {
     const side = G.sides[who], t = turnIdx(G, who), out = [];
+    if (rainNow(G)) return out;
     for (const [k, d] of Object.entries(NV.data.skills)) {
       const st = side.sk && side.sk[k];
       if (!st || !okShip(side, d.ship) || st.n >= skMax(side, k) || t < st.at) continue;
@@ -2114,7 +2170,8 @@ NV.core.makeRng = () => {
     if (G.turn < E.start) return ev;
     const rnd = C.mulberry(C.hashSeed(G.seed, 5000 + G.turn));
     if (rnd() >= E.chance) return ev;
-    const kinds = Object.keys(E.kinds).filter(k => k !== G.evLast), kind = kinds[Math.floor(rnd() * kinds.length)], d = E.kinds[kind];
+    const pool = Array.isArray(G.cfg && G.cfg.events) && !G.multi && !G.pvp ? G.cfg.events : Object.keys(E.kinds).filter(k => !E.kinds[k].only);   // 戰役可以自訂事件池；標 only 的事件（暴風雨）只在指定的關卡出現
+    const kinds = pool.filter(k => k !== G.evLast), kind = kinds[Math.floor(rnd() * kinds.length)], d = E.kinds[kind];
     const dur = d.dur[0] + Math.floor(rnd() * (d.dur[1] - d.dur[0] + 1));
     G.evLast = kind;
     if (kind === 'supply') {   // 瞬間事件：雙方海域各藏 1～2 個補給點（看不見；誰先打中對方海域上的點，誰得到補給，一直留到被挖走）
@@ -2178,6 +2235,39 @@ NV.core.makeRng = () => {
       }
       if (kind === 'trim') Object.keys(NV.data.skills).forEach(k => { if (sd.sk[k] && okShip(sd, NV.data.skills[k].ship) && trimCooldown(G, who, k, 1)) skills.push(k); });
       ev.push({ t: 'supplyGet', who, def: defIdx, r: x.r, c: x.c, kind, skills, fixed });
+    });
+    return ev;
+  }
+
+  /* 修理艦（R7.6）：每回合開始，有修理艦活著的一方，隨機修復一格耐久（受損格＋1；被打死的格子復活成剩 1 點）。亂數不碰 G.rng */
+  function repairTick(G) {
+    const ev = [];
+    if (!G.fleet.some(f => f.key === 'repair')) return ev;
+    G.sides.forEach((sd, i) => {
+      if (sd.eliminated || !okShip(sd, 'repair')) return;
+      const us = repairUnits(G, sd); if (!us.length) return;
+      const rnd = C.mulberry(C.hashSeed(G.seed, 6000 + G.turn * 4 + i)), u = us[Math.floor(rnd() * us.length)], key = u.s.key;
+      const cell = applyRepair(G, sd, u);
+      ev.push({ t: 'repair', side: i, ship: key, r: cell[0], c: cell[1] });
+    });
+    return ev;
+  }
+  /* 洋流（R7.6，戰役 6）：布陣完成後、第一回合前，每艘船隨機方向偏移 1～2 格；出界或撞到別艘就換方向，四個方向都不行就留在原位。亂數由種子決定 */
+  function currentShift(G) {
+    const N = G.n, DIR = [[-1, 0], [1, 0], [0, -1], [0, 1]], ev = [];
+    G.sides.forEach((sd, i) => {
+      const rnd = C.mulberry(C.hashSeed(G.seed, 8100 + i)), moves = [];
+      sd.ships.forEach(s => {
+        const dist = 1 + Math.floor(rnd() * 2), order = [0, 1, 2, 3];
+        for (let k = 3; k > 0; k--) { const j = Math.floor(rnd() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; }
+        const others = new Set(); sd.ships.forEach(o => { if (o !== s) o.cells.forEach(([a, b]) => others.add(a * N + b)); });
+        for (const di of order) {
+          const cells = s.cells.map(([a, b]) => [a + DIR[di][0] * dist, b + DIR[di][1] * dist]);
+          if (cells.some(([a, b]) => a < 0 || b < 0 || a >= N || b >= N || others.has(a * N + b))) continue;
+          moves.push({ key: s.key, dr: DIR[di][0] * dist, dc: DIR[di][1] * dist }); s.cells = cells; break;
+        }
+      });
+      ev.push({ t: 'current', side: i, moves });
     });
     return ev;
   }
@@ -2310,7 +2400,7 @@ NV.core.makeRng = () => {
     pick.seed = (rnd() * 2147483647) | 0;
     return pick;
   }
-  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, claimSupply, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
+  NV.core.rules = { armorOf, modOf, skMax, skCd, sonarT, radarN, fogged, eventTick, claimSupply, repairTick, currentShift, rainNow, scoutOk, evStr, newSk, turnIdx, skillOptions, useSkill, trimCooldown, bonusLine, alive, getShip, okShip, suicideTargets, shipAt, placeFleet, makeSide, radarBlocks, playerShieldRate, shieldBlocks, diveSpot, pattern, fire, density, aiNormal, aiSkill };
 })();
 
 </script>
@@ -2358,7 +2448,8 @@ NV.core.makeRng = () => {
   function startBattle(G) {
     if (G.phase !== 'setup') return [];
     G.rng.seed(C.hashSeed(G.seed, 7777));
-    return startTurn(G);
+    const ev0 = G.cfg.current && !G.pvp && !G.multi ? R.currentShift(G) : [];   // 戰役 6：洋流
+    return ev0.concat(startTurn(G));
   }
   function startTurn(G) {
     const ev = [];
@@ -2371,6 +2462,7 @@ NV.core.makeRng = () => {
       G.sonar = [r0, c0]; ev.push({ t: 'sonar', box: [r0, c0] });
     }
     ev.push(...R.eventTick(G));   // 隨機事件：倒數／結束／新事件
+    ev.push(...R.repairTick(G));  // 修理艦：每回合修復一格耐久
     ev.push({ t: 'turn', turn: G.turn });
     G.phase = 'player';
     return ev;
@@ -2400,7 +2492,7 @@ NV.core.makeRng = () => {
   }
   /* 玩家點擊敵方格子（驗證與 game.js 的 onTarget 相同） */
   /* 單人戰役（camp.nuke）的核彈：沿用多方模式規則——自己的第 nukeAt 次行動起、核子潛艇還活著、整場一次、5×5、不管耐久全部炸毀，不會被攔截，也不受濃霧影響 */
-  const nukeReady = (G, who) => { const s = G.sides[who]; return !!(G.cfg.nuke && !G.pvp && !G.multi && !s.nukeUsed && R.okShip(s, 'sub') && R.turnIdx(G, who) >= G.rules.multi.nukeAt); };
+  const nukeReady = (G, who) => { const s = G.sides[who]; return !!(!R.rainNow(G) && G.cfg.nuke && !G.pvp && !G.multi && !s.nukeUsed && R.okShip(s, 'sub') && R.turnIdx(G, who) >= G.rules.multi.nukeAt); };
   const nukeCells = (G, r, c) => R.pattern(G, 'nuke', 'h', r, c);
   function attack(G, r, c) {
     if (G.phase !== 'player') return [];
@@ -2428,6 +2520,8 @@ NV.core.makeRng = () => {
       drift = { di, from: [spec.r, spec.c], moved };
       if (moved) { spec.r = r2; spec.c = c2; spec.cells = [[r2, c2]]; }
     }
+    const rain = !mode && R.rainNow(G);   // 暴風雨：普通攻擊無效（回合照樣用掉）
+    if (rain) spec.cells = [];
     if (mode !== 'hunter' && mode !== 'nuke') spec.cells = spec.cells.filter(([a, b]) => !R.fogged(G, defIdx, a, b));   // 濃霧：霧裡的格子攻擊無效
     let target = null;
     if (mode === 'hunter') {
@@ -2453,7 +2547,7 @@ NV.core.makeRng = () => {
     if (blocked) { if (blast) res = R.fire(G, def, blast, dmg); }
     else res = R.fire(G, def, spec.cells, dmg);
     if (power) res.power = true;
-    ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, drift, roll: { pw: power, tk: target ? target.key : null, b: blocked, bo: off, ds, dr: drift ? drift.di : null } });
+    ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, drift, rain, roll: { pw: power, tk: target ? target.key : null, b: blocked, bo: off, ds, dr: drift ? drift.di : null } });
     if (mode === 'nuke') G.sides[who].nukeUsed = true; else if (mode) R.useSkill(G, who, mode);   // 技能用掉一次，進入冷卻；核彈整場一次
     checkDive(G, defIdx, ds, ev);
     ev.push(...R.claimSupply(G, who, defIdx, blocked ? (blast || []) : spec.cells));
@@ -3603,6 +3697,25 @@ function shipArt(key, size, enemy) {
       <path d="M136,50 L168,50 M150,38 L150,62" stroke="#3d464e" stroke-width="1" opacity=".6"/>
       <circle cx="172" cy="50" r="5.5" fill="#4a545e" stroke="#1b2126"/><path d="M172,50 L190,50" stroke="#1b2126" stroke-width="2.4" stroke-linecap="round"/>
       <defs><radialGradient id="${p}${key}r" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".6" stop-color="#cdd6dd" stop-opacity=".4"/><stop offset="1" stop-color="#6d7a85" stop-opacity=".55"/></radialGradient></defs>`;
+  } else if (key === 'repair') {
+    body = `
+      <path d="M8,50 Q20,34 48,34 L150,35 Q190,40 190,50 Q190,60 150,65 L48,66 Q20,66 8,50 Z" fill="rgba(0,0,0,.3)" transform="translate(3,4)"/>
+      <path d="M8,50 Q20,34 48,34 L150,35 Q190,40 190,50 Q190,60 150,65 L48,66 Q20,66 8,50 Z" fill="#dfe6e3" stroke="#2b3a36" stroke-width="1.3"/>
+      <path d="M14,44 L180,44 M14,56 L180,56" stroke="#3f9b6c" stroke-width="3"/>
+      <rect x="110" y="38" width="44" height="24" rx="4" fill="#f4f7f5" stroke="#36423f"/>
+      <path d="M124,44 h16 v12 h-16 z" fill="#c0392b"/><path d="M129,46 h6 v8 h-6 z M127,48 h10 v4 h-10 z" fill="#fff"/>
+      <path d="M52,50 L84,24 L92,24" stroke="#59646b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52,50 L84,26" stroke="#e1c45a" stroke-width="1.2"/><circle cx="52" cy="50" r="6" fill="#4c555d" stroke="#1d2328"/>
+      <circle cx="28" cy="50" r="6" fill="#e8e8e8" stroke="#3f9b6c" stroke-width="1.6"/>`;
+  } else if (key === 'scout') {
+    body = `
+      <path d="M8,50 Q22,37 50,37 L150,38 Q190,42 190,50 Q190,58 150,62 L50,63 Q22,63 8,50 Z" fill="rgba(0,0,0,.3)" transform="translate(3,4)"/>
+      <path d="M8,50 Q22,37 50,37 L150,38 Q190,42 190,50 Q190,58 150,62 L50,63 Q22,63 8,50 Z" fill="url(#${p}${key}h)" stroke="#0c1013" stroke-width="1.2"/>
+      <path d="M24,50 L176,50" stroke="rgba(255,255,255,.12)" stroke-width="4"/>
+      <rect x="64" y="42" width="30" height="16" rx="3" fill="url(#${p}${key}d)" stroke="#1b2126"/>
+      <circle cx="120" cy="50" r="13" fill="#2a3239" stroke="#566370"/>
+      <path d="M108,50 Q120,30 132,50" stroke="#9fd6ff" stroke-width="2" fill="none"/><path d="M111,50 Q120,37 129,50" stroke="#9fd6ff" stroke-width="1.5" fill="none" opacity=".8"/><circle cx="120" cy="50" r="2.4" fill="#9fd6ff"/>
+      <path d="M150,50 L150,30 M143,34 L157,34 M146,40 L154,40" stroke="#b9c3cc" stroke-width="1.6"/>
+      <circle cx="176" cy="50" r="3" fill="#4a545e" stroke="#1b2126"/>`;
   } else if (key === 'hunter') {
     body = `
       <path d="M10,50 Q14,38 40,37 L250,38 Q296,42 296,50 Q296,58 250,62 L40,63 Q14,62 10,50 Z" fill="rgba(0,0,0,.3)" transform="translate(3,5)"/>
@@ -4018,16 +4131,26 @@ function startBattle() {
 function takeTurnEvents(ev) {
   const so = ev.find(e => e.t === 'sonar');
   if (so) { S.pendSonar = so.box; S.sonar = null; }
-  const evs = ev.filter(e => e.t === 'eventStart' || e.t === 'eventEnd');
+  const evs = ev.filter(e => e.t === 'eventStart' || e.t === 'eventEnd' || e.t === 'current' || e.t === 'repair');
   if (evs.length) S.pendEv = (S.pendEv || []).concat(evs);   // 隨機事件：等下一回合開始時再公布
 }
 /* 隨機事件公布（單機／連線在回合開頭；多方在事件播放時）：寫紀錄、跳提示、響一聲 */
 const evSide = i => S.multi ? mName(i) : (i === S.me ? NV.t('event.013') : NV.t('event.014'));
 function announceEvent(e) {
+  if (e.t === 'current') {   // 洋流（戰役 6）：只公布我方被推到哪；敵方只說有被推動
+    if (e.side !== S.me) { addLog('sys', NV.t('event.038')); return; }
+    const dn = (dr, dc) => (dr < 0 ? NV.t('event.033') : dr > 0 ? NV.t('event.034') : dc < 0 ? NV.t('event.035') : NV.t('event.036')), mv = e.moves.filter(x => x.dr || x.dc);
+    const m = mv.length ? NV.t('event.031', { p0: mv.map(x => NV.t('event.032', { p0: SHIPS[x.key].name, p1: dn(x.dr, x.dc), p2: Math.abs(x.dr || x.dc) })).join(NV.t('game.001')) }) : NV.t('event.037');
+    addLog('sys', m); toast(m, 'info'); SFX.ping(); return;
+  }
+  if (e.t === 'repair') {
+    if (e.side === S.me) addLog('sys', NV.t('event.039', { p0: SHIPS[e.ship].name, p1: coord(e.r, e.c) })); else addLog('sys', NV.t('event.040'));
+    return;
+  }
   const d = NV.data.events.kinds[e.kind], name = NV.t(d.name);
   if (e.t === 'eventEnd') { const m = NV.t('event.011', { p0: name }); addLog('sys', m); toast(m, 'info'); return; }
   if (e.kind === 'supply') { addLog('sys', NV.t('event.026')); toast('📦 ' + name, 'info'); SFX.chime(); return; }
-  const m = e.kind === 'fog' ? NV.t('event.007', { p0: e.dur }) : NV.t('event.008', { p0: e.dur });
+  const m = e.kind === 'fog' ? NV.t('event.007', { p0: e.dur }) : e.kind === 'rain' ? NV.t('event.029', { p0: e.dur }) : NV.t('event.008', { p0: e.dur });
   addLog('sys', m); toast(m, 'info'); SFX.ping();
 }
 /* 風暴偏移的紀錄 */
@@ -4159,13 +4282,14 @@ async function resolveAttack(who, spec) {
   const mid = target && target.cells[Math.floor(target.cells.length / 2)];
   const blocked = A.blocked, blast = A.blast;
   try {
-    if (mode === 'nuke') await nukeScene([me ? 'me' : 'foe']); else await animateAttack(boardId, mode, A.dir, A.r, A.c, A.cells, { blocked, blast, target, mid });
+    if (A.rain) { SFX.thunder(); await wait(900); } else if (mode === 'nuke') await nukeScene([me ? 'me' : 'foe']); else await animateAttack(boardId, mode, A.dir, A.r, A.c, A.cells, { blocked, blast, target, mid });
   } catch (e) { console.error('animateAttack failed', e); }   // 特效失敗不可讓 phase 永遠停在 anim
   if (S !== tok || S.phase !== 'anim') return;
   const res = { ...A.res, sunk: A.res.sunk.map(k => SHIPS[k].name) };
   const label = labelOf(A), pre = me ? '' : NV.t('game.030');
   const log = t => addLog(me ? 'me' : 'foe', t);
-  if (blocked) {
+  if (A.rain) { log(NV.t('event.030', { p0: pre })); }
+  else if (blocked) {
     const who2 = me ? NV.t('game.030') : NV.t('game.031');
     toast(NV.t('game.032', { p0: who2 }), 'info');
     if (blast) {
@@ -4443,7 +4567,7 @@ function render() {
       if (S.mode === 'hammer') btn(S.dir === 'h' ? NV.t('render.016') : NV.t('render.017'), toggleDir);
       btn(NV.t('skill.006'), () => chooseSkill(null));   // 取消必殺技，回到普通攻擊
     } else {
-      msg.innerHTML = NV.t('render.018');
+      msg.innerHTML = S.event && S.event.kind === 'rain' ? NV.t('event.041') : NV.t('render.018');
       pill(NV.t('render.019'), true);
       if (okShip(S.player, 'interceptor') && S.player.shield) pill(NV.t('render.020'));
     }
@@ -4499,7 +4623,7 @@ function skillBar(side, t, avail, cur, pick, btn, pill, multi) {
 /* 進行中的隨機事件：回合旁邊的小標籤＋整個頁面的氣氛（濃霧／風暴） */
 function renderEventBadge() {
   const eb = $('evBadge'), e = S.event, root = document.documentElement;
-  ['fog', 'storm'].forEach(k => root.classList.toggle('ev-' + k, !!e && e.kind === k));
+  ['fog', 'storm', 'rain'].forEach(k => root.classList.toggle('ev-' + k, !!e && e.kind === k));
   if (!e) { eb.hidden = true; return; }
   const d = NV.data.events.kinds[e.kind];
   eb.hidden = false; eb.textContent = NV.t('event.012', { p0: NV.t(d.name), p1: e.left }); eb.title = NV.t(d.desc);

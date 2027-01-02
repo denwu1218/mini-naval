@@ -97,6 +97,25 @@ function shipArt(key, size, enemy) {
       <path d="M136,50 L168,50 M150,38 L150,62" stroke="#3d464e" stroke-width="1" opacity=".6"/>
       <circle cx="172" cy="50" r="5.5" fill="#4a545e" stroke="#1b2126"/><path d="M172,50 L190,50" stroke="#1b2126" stroke-width="2.4" stroke-linecap="round"/>
       <defs><radialGradient id="${p}${key}r" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".6" stop-color="#cdd6dd" stop-opacity=".4"/><stop offset="1" stop-color="#6d7a85" stop-opacity=".55"/></radialGradient></defs>`;
+  } else if (key === 'repair') {
+    body = `
+      <path d="M8,50 Q20,34 48,34 L150,35 Q190,40 190,50 Q190,60 150,65 L48,66 Q20,66 8,50 Z" fill="rgba(0,0,0,.3)" transform="translate(3,4)"/>
+      <path d="M8,50 Q20,34 48,34 L150,35 Q190,40 190,50 Q190,60 150,65 L48,66 Q20,66 8,50 Z" fill="#dfe6e3" stroke="#2b3a36" stroke-width="1.3"/>
+      <path d="M14,44 L180,44 M14,56 L180,56" stroke="#3f9b6c" stroke-width="3"/>
+      <rect x="110" y="38" width="44" height="24" rx="4" fill="#f4f7f5" stroke="#36423f"/>
+      <path d="M124,44 h16 v12 h-16 z" fill="#c0392b"/><path d="M129,46 h6 v8 h-6 z M127,48 h10 v4 h-10 z" fill="#fff"/>
+      <path d="M52,50 L84,24 L92,24" stroke="#59646b" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52,50 L84,26" stroke="#e1c45a" stroke-width="1.2"/><circle cx="52" cy="50" r="6" fill="#4c555d" stroke="#1d2328"/>
+      <circle cx="28" cy="50" r="6" fill="#e8e8e8" stroke="#3f9b6c" stroke-width="1.6"/>`;
+  } else if (key === 'scout') {
+    body = `
+      <path d="M8,50 Q22,37 50,37 L150,38 Q190,42 190,50 Q190,58 150,62 L50,63 Q22,63 8,50 Z" fill="rgba(0,0,0,.3)" transform="translate(3,4)"/>
+      <path d="M8,50 Q22,37 50,37 L150,38 Q190,42 190,50 Q190,58 150,62 L50,63 Q22,63 8,50 Z" fill="url(#${p}${key}h)" stroke="#0c1013" stroke-width="1.2"/>
+      <path d="M24,50 L176,50" stroke="rgba(255,255,255,.12)" stroke-width="4"/>
+      <rect x="64" y="42" width="30" height="16" rx="3" fill="url(#${p}${key}d)" stroke="#1b2126"/>
+      <circle cx="120" cy="50" r="13" fill="#2a3239" stroke="#566370"/>
+      <path d="M108,50 Q120,30 132,50" stroke="#9fd6ff" stroke-width="2" fill="none"/><path d="M111,50 Q120,37 129,50" stroke="#9fd6ff" stroke-width="1.5" fill="none" opacity=".8"/><circle cx="120" cy="50" r="2.4" fill="#9fd6ff"/>
+      <path d="M150,50 L150,30 M143,34 L157,34 M146,40 L154,40" stroke="#b9c3cc" stroke-width="1.6"/>
+      <circle cx="176" cy="50" r="3" fill="#4a545e" stroke="#1b2126"/>`;
   } else if (key === 'hunter') {
     body = `
       <path d="M10,50 Q14,38 40,37 L250,38 Q296,42 296,50 Q296,58 250,62 L40,63 Q14,62 10,50 Z" fill="rgba(0,0,0,.3)" transform="translate(3,5)"/>

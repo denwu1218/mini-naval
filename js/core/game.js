@@ -41,7 +41,8 @@
   function startBattle(G) {
     if (G.phase !== 'setup') return [];
     G.rng.seed(C.hashSeed(G.seed, 7777));
-    return startTurn(G);
+    const ev0 = G.cfg.current && !G.pvp && !G.multi ? R.currentShift(G) : [];   // 戰役 6：洋流
+    return ev0.concat(startTurn(G));
   }
   function startTurn(G) {
     const ev = [];
@@ -54,6 +55,7 @@
       G.sonar = [r0, c0]; ev.push({ t: 'sonar', box: [r0, c0] });
     }
     ev.push(...R.eventTick(G));   // 隨機事件：倒數／結束／新事件
+    ev.push(...R.repairTick(G));  // 修理艦：每回合修復一格耐久
     ev.push({ t: 'turn', turn: G.turn });
     G.phase = 'player';
     return ev;
@@ -83,7 +85,7 @@
   }
   /* 玩家點擊敵方格子（驗證與 game.js 的 onTarget 相同） */
   /* 單人戰役（camp.nuke）的核彈：沿用多方模式規則——自己的第 nukeAt 次行動起、核子潛艇還活著、整場一次、5×5、不管耐久全部炸毀，不會被攔截，也不受濃霧影響 */
-  const nukeReady = (G, who) => { const s = G.sides[who]; return !!(G.cfg.nuke && !G.pvp && !G.multi && !s.nukeUsed && R.okShip(s, 'sub') && R.turnIdx(G, who) >= G.rules.multi.nukeAt); };
+  const nukeReady = (G, who) => { const s = G.sides[who]; return !!(!R.rainNow(G) && G.cfg.nuke && !G.pvp && !G.multi && !s.nukeUsed && R.okShip(s, 'sub') && R.turnIdx(G, who) >= G.rules.multi.nukeAt); };
   const nukeCells = (G, r, c) => R.pattern(G, 'nuke', 'h', r, c);
   function attack(G, r, c) {
     if (G.phase !== 'player') return [];
@@ -111,6 +113,8 @@
       drift = { di, from: [spec.r, spec.c], moved };
       if (moved) { spec.r = r2; spec.c = c2; spec.cells = [[r2, c2]]; }
     }
+    const rain = !mode && R.rainNow(G);   // 暴風雨：普通攻擊無效（回合照樣用掉）
+    if (rain) spec.cells = [];
     if (mode !== 'hunter' && mode !== 'nuke') spec.cells = spec.cells.filter(([a, b]) => !R.fogged(G, defIdx, a, b));   // 濃霧：霧裡的格子攻擊無效
     let target = null;
     if (mode === 'hunter') {
@@ -136,7 +140,7 @@
     if (blocked) { if (blast) res = R.fire(G, def, blast, dmg); }
     else res = R.fire(G, def, spec.cells, dmg);
     if (power) res.power = true;
-    ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, drift, roll: { pw: power, tk: target ? target.key : null, b: blocked, bo: off, ds, dr: drift ? drift.di : null } });
+    ev.push({ t: 'attack', who, def: defIdx, mode, dir: spec.dir, r: spec.r, c: spec.c, cells: spec.cells, blocked, blast, target: target && target.key, res, drift, rain, roll: { pw: power, tk: target ? target.key : null, b: blocked, bo: off, ds, dr: drift ? drift.di : null } });
     if (mode === 'nuke') G.sides[who].nukeUsed = true; else if (mode) R.useSkill(G, who, mode);   // 技能用掉一次，進入冷卻；核彈整場一次
     checkDive(G, defIdx, ds, ev);
     ev.push(...R.claimSupply(G, who, defIdx, blocked ? (blast || []) : spec.cells));

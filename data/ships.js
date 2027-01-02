@@ -9,4 +9,6 @@ NV.data.ships = {
   sub:         { size: 2, name: 'config.003' },
   interceptor: { size: 2, name: 'config.004' },
   hunter:      { size: 3, name: 'config.005' },
+  repair:      { size: 2, name: 'config.039' },   // 修理艦（戰役 6 起）：每回合修復己方一格耐久
+  scout:       { size: 2, name: 'config.040' },   // 偵查艦（戰役 6 起）：活著，雷達強化才有效
 };

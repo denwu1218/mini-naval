@@ -170,7 +170,7 @@ function render() {
       if (S.mode === 'hammer') btn(S.dir === 'h' ? NV.t('render.016') : NV.t('render.017'), toggleDir);
       btn(NV.t('skill.006'), () => chooseSkill(null));   // 取消必殺技，回到普通攻擊
     } else {
-      msg.innerHTML = NV.t('render.018');
+      msg.innerHTML = S.event && S.event.kind === 'rain' ? NV.t('event.041') : NV.t('render.018');
       pill(NV.t('render.019'), true);
       if (okShip(S.player, 'interceptor') && S.player.shield) pill(NV.t('render.020'));
     }
@@ -226,7 +226,7 @@ function skillBar(side, t, avail, cur, pick, btn, pill, multi) {
 /* 進行中的隨機事件：回合旁邊的小標籤＋整個頁面的氣氛（濃霧／風暴） */
 function renderEventBadge() {
   const eb = $('evBadge'), e = S.event, root = document.documentElement;
-  ['fog', 'storm'].forEach(k => root.classList.toggle('ev-' + k, !!e && e.kind === k));
+  ['fog', 'storm', 'rain'].forEach(k => root.classList.toggle('ev-' + k, !!e && e.kind === k));
   if (!e) { eb.hidden = true; return; }
   const d = NV.data.events.kinds[e.kind];
   eb.hidden = false; eb.textContent = NV.t('event.012', { p0: NV.t(d.name), p1: e.left }); eb.title = NV.t(d.desc);

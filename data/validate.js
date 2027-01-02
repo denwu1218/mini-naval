@@ -51,7 +51,7 @@
     if (!Array.isArray(cs) || !cs.length) E('campaigns：至少要有一關');
     (cs || []).forEach((c, i) => {
       const w = `campaigns[${i}]（戰役 ${i + 1}）`;
-      if (!isInt(c.n) || c.n < 4 || c.n > 10) E(`${w}：n（棋盤邊長）要是 4～10 的整數（座標只有 A～J）`);
+      if (!isInt(c.n) || c.n < 4 || c.n > 12) E(`${w}：n（棋盤邊長）要是 4～12 的整數（座標只有 A～L）`);
       if (!isInt(c.turns) || (c.turns !== 0 && c.turns < 2)) E(`${w}：turns 要是 2 以上的整數（0＝沒有回合限制）`);
       if (c.skills !== undefined) W(`${w}：skills 欄位已經不用了（R7.1 改成冷卻制，請改 data/skills.js 的 first／cd／max）`);
       if (!Array.isArray(c.fleet) || !c.fleet.length) { E(`${w}：fleet 不能是空的`); return; }
@@ -71,7 +71,9 @@
       }
       key(c.title, `${w}.title`);
       if (c.armor !== undefined && !(Number.isInteger(c.armor) && c.armor >= 1)) E(`${w}：armor 要是 1 以上的整數`);
-      if (c.events !== undefined && typeof c.events !== 'boolean') E(`${w}：events 只能是 true 或 false`);
+      if (Array.isArray(c.events)) { const kk = Object.keys((d.events && d.events.kinds) || {}); const bad = c.events.filter(k => !kk.includes(k)); if (!c.events.length || bad.length) E(`${w}：events 陣列要填 data/events.js 裡存在的事件種類${bad.length ? '（不存在：' + bad.join('、') + '）' : ''}`); }
+      else if (c.events !== undefined && typeof c.events !== 'boolean') E(`${w}：events 只能是 true、false 或事件種類陣列（例：['supply', 'rain']）`);
+      if (c.current !== undefined && typeof c.current !== 'boolean') E(`${w}：current 只能是 true 或 false`);
       if (c.radar && !d.ships.sub) E(`${w}：有雷達但沒有核子潛艇可偵測`);
     });
     // unlocks

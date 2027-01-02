@@ -17,7 +17,7 @@ NV.data.upgrades = {
   gates: { armorFoe: 5, scout: 5, phantomFoe: 6, phantomMine: 7 },   // 戰役編號（0 起算）：玩到這一關才能買
 
   items: [
-    { id: 'arm1', cat: 'armor', cost: 3, name: 'up.030', hp: { carrier: 2, battleship: 2, interceptor: 2, hunter: 2 } },   // 潛艇除外（潛航機制）
+    { id: 'arm1', cat: 'armor', cost: 3, name: 'up.030', hp: { carrier: 2, battleship: 2, interceptor: 2, hunter: 2, repair: 2, scout: 2 } },   // 潛艇除外（潛航機制）
     { id: 'arm2', cat: 'armor', cost: 3, name: 'up.031', req: ['arm1'], hp: { carrier: 3, battleship: 3 } },
     { id: 'atk1', cat: 'atk', cost: 2, name: 'up.032', max: { air: 1, hammer: 1 } },
     { id: 'atk2', cat: 'atk', cost: 2, name: 'up.033', req: ['atk1'], max: { air: 1, hammer: 1 } },
